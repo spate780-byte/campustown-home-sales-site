@@ -358,7 +358,7 @@
 <body>
   <main>
     <div class="theme-control">
-      <button id="theme-toggle" type="button">Use dark mode</button>
+      <button id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">Use dark mode</button>
     </div>
     <header>
       <p class="eyebrow">College-town home sales</p>
@@ -509,10 +509,17 @@
     }
 
     const themeToggle = document.querySelector("#theme-toggle");
+    const applyTheme = (theme) => {
+      const isDark = theme === "dark";
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-pressed", String(isDark));
+      themeToggle.textContent = isDark ? "Use light mode" : "Use dark mode";
+    };
+
+    applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     themeToggle.addEventListener("click", () => {
       const isDark = document.documentElement.dataset.theme !== "dark";
-      document.documentElement.dataset.theme = isDark ? "dark" : "light";
-      themeToggle.textContent = isDark ? "Use light mode" : "Use dark mode";
+      applyTheme(isDark ? "dark" : "light");
     });
 
     function renderChartRow(list, entry, maximum) {
