@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-town home sale prices by city</title>
+  <title>How price exclusions change city mean-price ranks</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -176,7 +176,7 @@
     }
 
     .chart-list {
-      min-width: 38rem;
+      min-width: 0;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -184,9 +184,9 @@
 
     .chart-row {
       display: grid;
-      grid-template-columns: minmax(9rem, 12rem) minmax(12rem, 1fr);
+      grid-template-columns: 2rem minmax(7rem, 0.9fr) minmax(9rem, 1.3fr);
       align-items: center;
-      gap: 1rem;
+      gap: 0.5rem;
       min-height: 2.5rem;
       border-bottom: 1px solid var(--row-line);
     }
@@ -197,14 +197,28 @@
       font-size: 0.9rem;
     }
 
-    .chart-row.is-highest .chart-city {
-      color: var(--accent-dark);
-      font-weight: 700;
+    .chart-rank {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .chart-measure {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 5.75rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .chart-value {
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
     }
 
     .chart-bars {
-      display: grid;
-      gap: 0.3rem;
+      min-width: 0;
     }
 
     .bar-track {
@@ -220,6 +234,46 @@
       height: 100%;
       border-radius: inherit;
     }
+
+    .mean-bar { background: var(--accent); }
+
+    .rank-charts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .rank-panel {
+      min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: var(--surface);
+    }
+
+    .rank-panel h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .rank-panel p {
+      margin: 0.25rem 0 0.75rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .rank-summary {
+      margin: 1rem 0 0.75rem;
+      font-size: 1.05rem;
+    }
+
+    .rank-changes {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+
+    .rank-changes li + li { margin-top: 0.35rem; }
 
     .chart-scale {
       margin: 0.65rem 0 0;
@@ -284,6 +338,21 @@
     }
 
     footer a { color: var(--accent-dark); }
+
+    @media (max-width: 64rem) {
+      .rank-charts { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 34rem) {
+      main { width: min(100% - 1.25rem, 72rem); padding-top: 2rem; }
+      .rank-panel { padding: 0.75rem; }
+      .chart-row {
+        grid-template-columns: 1.6rem minmax(5.5rem, 0.9fr) minmax(8rem, 1.3fr);
+        gap: 0.35rem;
+      }
+      .chart-measure { grid-template-columns: minmax(0, 1fr) 5rem; gap: 0.35rem; }
+      .chart-city, .chart-value { font-size: 0.75rem; }
+    }
   </style>
 </head>
 <body>
@@ -293,74 +362,39 @@
     </div>
     <header>
       <p class="eyebrow">College-town home sales</p>
-      <h1>What home prices reveal, city by city</h1>
-      <p class="intro">Two views of sale prices across college towns, calculated from the underlying sales records.</p>
+      <h1>Do price exclusions change which cities rank highest?</h1>
+      <p class="intro">City mean sale prices ranked once with every sale and again with only prices from $10,000 to $5,000,000, inclusive.</p>
     </header>
 
     <p id="status" role="status">Loading sale records…</p>
     <div id="report" hidden>
-      <section aria-labelledby="q1-title">
-        <p class="eyebrow">Question 1</p>
-        <h2 id="q1-title">Which city has the highest median sale price?</h2>
-        <p id="q1-answer" class="answer"></p>
-        <p class="rule"><strong>Price rule:</strong> Q1 includes sale prices from $10,000 to $5,000,000, inclusive.</p>
-        <figure aria-labelledby="q1-chart-caption">
-          <figcaption id="q1-chart-caption">Median sale price by city</figcaption>
-          <div class="chart-frame">
-            <ol id="median-chart" class="chart-list"></ol>
+      <section aria-labelledby="rank-title">
+        <p class="eyebrow">Mean sale price · Rank 1 is highest</p>
+        <h2 id="rank-title">Which cities change rank?</h2>
+        <p id="rank-summary" class="rank-summary"></p>
+        <ul id="rank-changes" class="rank-changes"></ul>
+        <figure aria-labelledby="rank-chart-caption">
+          <figcaption id="rank-chart-caption">Mean sale price by city and price rule</figcaption>
+          <div class="rank-charts">
+            <section class="rank-panel" aria-labelledby="all-title">
+              <h3 id="all-title">All sale prices</h3>
+              <p id="all-count"></p>
+              <ol id="all-chart" class="chart-list"></ol>
+            </section>
+            <section class="rank-panel" aria-labelledby="valid-title">
+              <h3 id="valid-title">Valid prices only</h3>
+              <p id="valid-count"></p>
+              <ol id="valid-chart" class="chart-list"></ol>
+            </section>
           </div>
-          <p id="median-scale" class="chart-scale"></p>
+          <p id="chart-scale" class="chart-scale"></p>
         </figure>
-        <div class="table-wrap">
-          <table>
-            <caption id="median-caption"></caption>
-            <thead>
-              <tr>
-                <th scope="col">City</th>
-                <th scope="col">Median sale price</th>
-                <th scope="col">Qualifying sales</th>
-              </tr>
-            </thead>
-            <tbody id="median-results"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section aria-labelledby="q2-title">
-        <p class="eyebrow">Question 2</p>
-        <h2 id="q2-title">Where does the mean sit furthest above the median?</h2>
-        <p id="q2-answer" class="answer"></p>
-        <p class="rule"><strong>Price rule:</strong> Q2 uses every sale-price row, with no price exclusions.</p>
-        <figure aria-labelledby="mean-chart-caption">
-          <figcaption id="mean-chart-caption">Mean and median sale price by city</figcaption>
-          <div class="chart-legend" aria-label="Chart legend">
-            <span class="legend-item"><span class="legend-swatch mean-swatch" aria-hidden="true"></span>Mean</span>
-            <span class="legend-item"><span class="legend-swatch median-swatch" aria-hidden="true"></span>Median</span>
-          </div>
-          <div class="chart-frame">
-            <ol id="mean-chart" class="chart-list"></ol>
-          </div>
-          <p id="mean-scale" class="chart-scale"></p>
-        </figure>
-        <div class="table-wrap">
-          <table>
-            <caption id="mean-caption"></caption>
-            <thead>
-              <tr>
-                <th scope="col">City</th>
-                <th scope="col">Mean sale price</th>
-                <th scope="col">Median sale price</th>
-                <th scope="col">Mean above median (%)</th>
-              </tr>
-            </thead>
-            <tbody id="mean-results"></tbody>
-          </table>
-        </div>
+        <p class="rule"><strong>Price rule:</strong> Valid prices are from $10,000 to $5,000,000, inclusive. All-row means use every sale; valid-price means use only qualifying sales. City means city and state together.</p>
       </section>
     </div>
 
     <footer>
-      <p>Source: <a href="docs/data_description_sheet.md">College-town home sales dataset, version 1.0 (2026)</a>. Values are calculated in the browser from <code>data/college_town_home_sales.csv</code>.</p>
+      <p>Source: <a href="docs/data_description_sheet.md">College-town home sales dataset, version 1.0 (2026)</a>. All values and ranks are calculated in the browser from <code>data/college_town_home_sales.csv</code>.</p>
     </footer>
   </main>
 
@@ -426,14 +460,6 @@
         .map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index]])));
     }
 
-    function median(values) {
-      const sorted = [...values].sort((a, b) => a - b);
-      const middle = Math.floor(sorted.length / 2);
-      return sorted.length % 2
-        ? sorted[middle]
-        : (sorted[middle - 1] + sorted[middle]) / 2;
-    }
-
     function calculateCityStatistics(rows) {
       const cities = new Map();
 
@@ -454,30 +480,32 @@
         }
       });
 
-      const statistics = [...cities.values()].map((entry) => ({
+      const statistics = [...cities.values()].map((entry) => {
+        if (entry.validPrices.length === 0) {
+          throw new Error(`No valid sale prices were found for ${entry.city}, ${entry.state}.`);
+        }
+        return {
           city: entry.city,
           state: entry.state,
+          allCount: entry.allPrices.length,
           validCount: entry.validPrices.length,
-          maxPrice: Math.max(...entry.allPrices),
-          mean: entry.allPrices.reduce((sum, price) => sum + price, 0) / entry.allPrices.length,
-          median: median(entry.allPrices),
-          validMedian: median(entry.validPrices)
-        }));
+          allMean: entry.allPrices.reduce((sum, price) => sum + price, 0) / entry.allPrices.length,
+          validMean: entry.validPrices.reduce((sum, price) => sum + price, 0) / entry.validPrices.length
+        };
+      });
 
-      if (statistics.some((entry) => entry.validCount === 0)) {
-        throw new Error("A city has no sale prices within the Q1 price range.");
+      if (statistics.length === 0) {
+        throw new Error("No city sale records were found.");
       }
 
-      return statistics.map((entry) => ({
-        ...entry,
-        percentAboveMedian: ((entry.mean - entry.median) / entry.median) * 100
-      }));
+      return statistics;
     }
 
-    function appendTextCell(row, value) {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.append(cell);
+    function rankCities(statistics, meanKey) {
+      return [...statistics]
+        .sort((a, b) => b[meanKey] - a[meanKey]
+          || `${a.city}, ${a.state}`.localeCompare(`${b.city}, ${b.state}`))
+        .map((entry, index) => ({ ...entry, rank: index + 1 }));
     }
 
     const themeToggle = document.querySelector("#theme-toggle");
@@ -487,28 +515,34 @@
       themeToggle.textContent = isDark ? "Use light mode" : "Use dark mode";
     });
 
-    function renderChartRow(list, city, values, maximum, highlighted = false) {
+    function renderChartRow(list, entry, maximum) {
       const item = document.createElement("li");
-      item.className = `chart-row${highlighted ? " is-highest" : ""}`;
+      item.className = "chart-row";
 
+      const rank = document.createElement("span");
+      rank.className = "chart-rank";
+      rank.textContent = `#${entry.rank}`;
+      item.append(rank);
       const label = document.createElement("span");
       label.className = "chart-city";
-      label.textContent = city;
+      label.textContent = `${entry.city}, ${entry.state}`;
       item.append(label);
 
-      const bars = document.createElement("span");
-      bars.className = "chart-bars";
-      values.forEach(({ value, className }) => {
-        const track = document.createElement("span");
-        track.className = "bar-track";
-        track.setAttribute("aria-hidden", "true");
-        const bar = document.createElement("span");
-        bar.className = `bar ${className}`;
-        bar.style.setProperty("--bar-width", `${(value / maximum) * 100}%`);
-        track.append(bar);
-        bars.append(track);
-      });
-      item.append(bars);
+      const measure = document.createElement("span");
+      measure.className = "chart-measure";
+      const track = document.createElement("span");
+      track.className = "bar-track";
+      track.setAttribute("aria-hidden", "true");
+      const bar = document.createElement("span");
+      bar.className = "bar mean-bar";
+      bar.style.setProperty("--bar-width", `${(entry.mean / maximum) * 100}%`);
+      track.append(bar);
+      measure.append(track);
+      const value = document.createElement("span");
+      value.className = "chart-value";
+      value.textContent = currency.format(entry.mean);
+      measure.append(value);
+      item.append(measure);
       list.append(item);
     }
 
@@ -522,58 +556,49 @@
 
         const rows = parseCsv(await response.text());
         const statistics = calculateCityStatistics(rows);
-        const medianResults = [...statistics].sort((a, b) =>
-          b.validMedian - a.validMedian || a.city.localeCompare(b.city));
-        const meanResults = [...statistics].sort((a, b) =>
-          b.percentAboveMedian - a.percentAboveMedian || a.city.localeCompare(b.city));
-        const highestMedian = medianResults[0];
-        const largestGap = meanResults[0];
+        const allRanked = rankCities(statistics, "allMean");
+        const validRanked = rankCities(statistics, "validMean");
+        const validByCity = new Map(validRanked.map((entry) => [`${entry.city}|${entry.state}`, entry]));
+        const changes = allRanked
+          .map((entry) => ({
+            ...entry,
+            validRank: validByCity.get(`${entry.city}|${entry.state}`).rank
+          }))
+          .filter((entry) => entry.rank !== entry.validRank);
 
-        document.querySelector("#q1-answer").textContent =
-          `${highestMedian.city}, ${highestMedian.state} has the highest median sale price at ${currency.format(highestMedian.validMedian)}. The chart and table show all ${medianResults.length} cities, using only prices within the stated range.`;
-        document.querySelector("#q2-answer").textContent =
-          `${largestGap.city}, ${largestGap.state} has the largest mean-to-median gap: its mean of ${currency.format(largestGap.mean)} is ${largestGap.percentAboveMedian.toFixed(1)}% above its median of ${currency.format(largestGap.median)}. Its highest recorded sale of ${currency.format(largestGap.maxPrice)} is far above its typical sale and pulls up the arithmetic mean; the data notes flag prices above $5,000,000 as implausible, but this comparison includes every row.`;
-
-        const medianChart = document.querySelector("#median-chart");
-        const medianBody = document.querySelector("#median-results");
-        const maxMedian = Math.max(...medianResults.map((entry) => entry.validMedian));
-        medianResults.forEach((entry) => {
-          const city = `${entry.city}, ${entry.state}`;
-          renderChartRow(medianChart, city, [
-            { value: entry.validMedian, className: "median-bar" }
-          ], maxMedian, entry === highestMedian);
-          const row = document.createElement("tr");
-          appendTextCell(row, city);
-          appendTextCell(row, currency.format(entry.validMedian));
-          appendTextCell(row, entry.validCount.toLocaleString("en-US"));
-          medianBody.append(row);
+        document.querySelector("#rank-summary").textContent = changes.length
+          ? `${changes.length} of ${statistics.length} cities change rank when prices outside the valid range are excluded:`
+          : `No cities change rank when prices outside the valid range are excluded. All ${statistics.length} cities keep their positions.`;
+        const changesList = document.querySelector("#rank-changes");
+        changes.forEach((entry) => {
+          const item = document.createElement("li");
+          const movement = entry.validRank < entry.rank ? "up" : "down";
+          const positions = Math.abs(entry.rank - entry.validRank);
+          item.textContent = `${entry.city}, ${entry.state}: ${movement} ${positions} ${positions === 1 ? "position" : "positions"} (from #${entry.rank} to #${entry.validRank}).`;
+          changesList.append(item);
         });
 
-        const meanChart = document.querySelector("#mean-chart");
-        const meanBody = document.querySelector("#mean-results");
-        const maxMean = Math.max(...meanResults.map((entry) => entry.mean));
-        meanResults.forEach((entry, index) => {
-          const city = `${entry.city}, ${entry.state}`;
-          renderChartRow(meanChart, city, [
-            { value: entry.mean, className: "mean-bar" },
-            { value: entry.median, className: "median-bar" }
-          ], maxMean, index === 0);
-          const row = document.createElement("tr");
-          appendTextCell(row, city);
-          appendTextCell(row, currency.format(entry.mean));
-          appendTextCell(row, currency.format(entry.median));
-          appendTextCell(row, `${entry.percentAboveMedian.toFixed(1)}%`);
-          meanBody.append(row);
-        });
+        const maximumMean = Math.max(
+          ...allRanked.map((entry) => entry.allMean),
+          ...validRanked.map((entry) => entry.validMean)
+        );
+        allRanked.forEach((entry) => renderChartRow(
+          document.querySelector("#all-chart"),
+          { ...entry, mean: entry.allMean },
+          maximumMean
+        ));
+        validRanked.forEach((entry) => renderChartRow(
+          document.querySelector("#valid-chart"),
+          { ...entry, mean: entry.validMean },
+          maximumMean
+        ));
 
-        document.querySelector("#median-caption").textContent =
-          `${medianResults.length} cities · ${medianResults.reduce((sum, entry) => sum + entry.validCount, 0).toLocaleString("en-US")} qualifying sales`;
-        document.querySelector("#mean-caption").textContent =
-          `${meanResults.length} cities · ${rows.length.toLocaleString("en-US")} sales, with no price exclusions`;
-        document.querySelector("#median-scale").textContent =
-          `Bars are scaled to the highest city median: ${currency.format(maxMedian)}.`;
-        document.querySelector("#mean-scale").textContent =
-          `Both bars use the same scale, with the highest city mean at ${currency.format(maxMean)}.`;
+        document.querySelector("#all-count").textContent =
+          `${rows.length.toLocaleString("en-US")} sales · all prices included`;
+        document.querySelector("#valid-count").textContent =
+          `${statistics.reduce((sum, entry) => sum + entry.validCount, 0).toLocaleString("en-US")} qualifying sales`;
+        document.querySelector("#chart-scale").textContent =
+          `Bars in both charts share one scale; the longest represents ${currency.format(maximumMean)}. Cities are ranked by mean, with alphabetical order breaking any ties.`;
         document.querySelector("#report").hidden = false;
         status.remove();
       } catch (error) {
