@@ -1033,10 +1033,13 @@
       const total = counts.reduce((sum, count) => sum + count, 0);
       const maximum = Math.max(...counts);
       const peakMonths = MONTH_NAMES.filter((_, index) => counts[index] === maximum);
+      const monthlyBreakdown = MONTH_NAMES
+        .map((month, index) => `${month}: ${counts[index].toLocaleString("en-US")}`)
+        .join("; ");
       const answer = document.querySelector("#q9-answer");
       answer.textContent = total === 0
-        ? `No sales with a sale date were recorded in ${city.city}, ${city.state}, in ${year}.`
-        : `${city.city}, ${city.state} recorded ${total.toLocaleString("en-US")} sales with a sale date in ${year}. ${peakMonths.join(", ")} had the most${peakMonths.length === 1 ? "" : " (tie)"}, with ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}.`;
+        ? `No sales with a sale date were recorded in ${city.city}, ${city.state}, in ${year}. Monthly counts: ${monthlyBreakdown}.`
+        : `${city.city}, ${city.state} recorded ${total.toLocaleString("en-US")} sales with a sale date in ${year}. ${peakMonths.join(", ")} had the most${peakMonths.length === 1 ? "" : " (tie)"}, with ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}. Monthly counts: ${monthlyBreakdown}.`;
 
       const chart = document.querySelector("#q9-chart");
       const results = document.querySelector("#q9-results");
