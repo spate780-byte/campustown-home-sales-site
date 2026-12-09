@@ -290,7 +290,7 @@
 
     .rank-changes li + li { margin-top: 0.35rem; }
 
-    .bedroom-control {
+    .bedroom-control, .price-range-control {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -298,9 +298,9 @@
       margin: 1.25rem 0;
     }
 
-    .bedroom-control label { font-weight: 700; }
+    .bedroom-control label, .price-range-control label { font-weight: 700; }
 
-    .bedroom-control select {
+    .bedroom-control select, .price-range-control input {
       padding: 0.5rem 0.65rem;
       border: 1px solid var(--line);
       border-radius: 0.4rem;
@@ -309,7 +309,9 @@
       font: inherit;
     }
 
-    .bedroom-control select:focus-visible {
+    .price-range-control input { width: 10rem; }
+
+    .bedroom-control select:focus-visible, .price-range-control input:focus-visible {
       outline: 3px solid var(--accent);
       outline-offset: 3px;
     }
@@ -505,7 +507,7 @@
     <header>
       <p class="eyebrow">College-town home sales</p>
       <h1>What home sales reveal across college towns</h1>
-      <p class="intro">Explore price patterns by city and campus across seven questions, calculated from the underlying sales records.</p>
+      <p class="intro">Explore price patterns by city and campus across eight questions, calculated from the underlying sales records.</p>
       <p><a class="featured-question-link" href="#q7-title">Jump to Q7: city medians by exact bedroom count</a></p>
     </header>
 
@@ -708,6 +710,40 @@
           </table>
         </div>
         <p class="rule"><strong>Price rule:</strong> Sale prices from $10,000 to $5,000,000, inclusive, are used, matching the site's other valid-price analyses. Each result includes sales with exactly the selected number of bedrooms and a valid price; the median and sale count use those qualifying sales. City and state are grouped together.</p>
+      </section>
+
+      <section aria-labelledby="q8-title">
+        <p class="eyebrow">Q8 · City medians · Selected price range</p>
+        <h2 id="q8-title">For homes in this price range, which city has the shortest time to go under contract?</h2>
+        <div class="price-range-control">
+          <label for="q8-min-price">Minimum sale price</label>
+          <input id="q8-min-price" type="number" min="0" step="any" value="10000">
+          <label for="q8-max-price">Maximum sale price</label>
+          <input id="q8-max-price" type="number" min="0" step="any" value="5000000">
+        </div>
+        <p id="q8-answer" class="answer" aria-live="polite"></p>
+        <p id="q8-status" class="answer" aria-live="polite"></p>
+        <figure aria-labelledby="q8-chart-caption">
+          <figcaption id="q8-chart-caption">Days on market by city for the selected sale-price range</figcaption>
+          <div class="chart-frame">
+            <svg id="q8-chart" class="boxplot" role="img" aria-labelledby="q8-chart-caption q8-chart-description"></svg>
+          </div>
+          <p id="q8-chart-description" class="chart-scale"></p>
+        </figure>
+        <div class="table-wrap">
+          <table>
+            <caption id="q8-caption"></caption>
+            <thead>
+              <tr>
+                <th scope="col">City</th>
+                <th scope="col">Median days on market</th>
+                <th scope="col">Sales used</th>
+              </tr>
+            </thead>
+            <tbody id="q8-results"></tbody>
+          </table>
+        </div>
+        <p class="rule"><strong>Definition:</strong> Days on market is the number of days from <code>list_date</code> to <code>contract_date</code>. Sales missing either date are excluded, not treated as zero. The selected minimum and maximum prices are inclusive. This report follows the site's valid-price scope: prices below $10,000 or above $5,000,000 are never included, even if an entered amount extends beyond those limits. City and state are grouped together. Boxes span the first to third quartile; whiskers extend to the most extreme values within 1.5 × the interquartile range. Circles show outliers; the plotted axis ends at 200 days.</p>
       </section>
     </div>
 
@@ -953,6 +989,205 @@
         `${statistics.length} campus areas · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} sales with both dates`;
       document.querySelector("#days-chart-description").textContent =
         `Horizontal axis shows days from 0 to ${DAYS_PLOT_MAXIMUM}. Campus areas are ordered from lowest to highest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
+    }
+
+    function calculateCityDaysOnMarket(rows, minimumPrice, maximumPrice) {
+      const cities = new Map();
+      rows.forEach((row) => {
+        const price = Number(row.sale_price);
+        if (row.sale_price.trim() === "" || !Number.isFinite(price)) {
+          throw new Error("A sale record has a missing or invalid sale price.");
+        }
+        if (price < minimumPrice || price > maximumPrice) {
+          return;
+        }
+        if (!row.city || !row.state) {
+          throw new Error("A qualifying sale has a missing city or state.");
+        }
+        if (!row.list_date || !row.contract_date) {
+          return;
+        }
+
+        const listed = Date.parse(`${row.list_date}T00:00:00Z`);
+        const contracted = Date.parse(`${row.contract_date}T00:00:00Z`);
+        if (!Number.isFinite(listed) || !Number.isFinite(contracted)) {
+          throw new Error(`A qualifying sale has an invalid listing or contract date for ${row.city}, ${row.state}.`);
+        }
+        const days = (contracted - listed) / 86400000;
+        if (days < 0) {
+          throw new Error(`A qualifying sale has a contract date before its listing date for ${row.city}, ${row.state}.`);
+        }
+
+        const key = `${row.city}|${row.state}`;
+        if (!cities.has(key)) {
+          cities.set(key, { city: row.city, state: row.state, days: [] });
+        }
+        cities.get(key).days.push(days);
+      });
+
+      return [...cities.values()].map((entry) => {
+        const sorted = [...entry.days].sort((a, b) => a - b);
+        const middle = Math.floor(sorted.length / 2);
+        const lower = sorted.length === 1 ? sorted : sorted.slice(0, middle);
+        const upper = sorted.length === 1 ? sorted : sorted.slice(Math.ceil(sorted.length / 2));
+        const q1 = median(lower);
+        const q3 = median(upper);
+        const interquartileRange = q3 - q1;
+        const lowerFence = q1 - 1.5 * interquartileRange;
+        const upperFence = q3 + 1.5 * interquartileRange;
+        const inliers = sorted.filter((value) => value >= lowerFence && value <= upperFence);
+        return {
+          city: entry.city,
+          state: entry.state,
+          count: sorted.length,
+          median: median(sorted),
+          q1,
+          q3,
+          lowerWhisker: inliers[0],
+          upperWhisker: inliers[inliers.length - 1],
+          outliers: sorted.filter((value) => value < lowerFence || value > upperFence)
+        };
+      }).sort((a, b) => a.median - b.median
+        || a.city.localeCompare(b.city)
+        || a.state.localeCompare(b.state));
+    }
+
+    function renderCityDaysOnMarket(rows, enteredMinimum, enteredMaximum) {
+      const minimumPrice = Math.max(MINIMUM_PRICE, enteredMinimum);
+      const maximumPrice = Math.min(MAXIMUM_PRICE, enteredMaximum);
+      const answer = document.querySelector("#q8-answer");
+      const status = document.querySelector("#q8-status");
+      const chart = document.querySelector("#q8-chart");
+      const body = document.querySelector("#q8-results");
+      const caption = document.querySelector("#q8-caption");
+      body.replaceChildren();
+      chart.replaceChildren();
+      status.textContent = "";
+
+      if (minimumPrice > maximumPrice) {
+        answer.textContent = "No sales match this price range within the site's valid-price scope.";
+        caption.textContent = "No qualifying sales.";
+        document.querySelector("#q8-chart-description").textContent = "No qualifying sales have both listing and contract dates.";
+        return;
+      }
+
+      const statistics = calculateCityDaysOnMarket(rows, minimumPrice, maximumPrice);
+      if (statistics.length === 0) {
+        answer.textContent = `No sales from ${currency.format(minimumPrice)} to ${currency.format(maximumPrice)} have both listing and contract dates.`;
+        caption.textContent = "No qualifying sales with both dates.";
+        document.querySelector("#q8-chart-description").textContent = "No qualifying sales have both listing and contract dates.";
+        return;
+      }
+
+      const fastest = statistics[0];
+      const fastestCities = statistics.filter((entry) => entry.median === fastest.median);
+      const fastestNames = fastestCities.map((entry) => `${entry.city}, ${entry.state}`);
+      answer.textContent =
+        `For sales from ${currency.format(minimumPrice)} to ${currency.format(maximumPrice)}, ${fastestNames.join(", ")} ${fastestCities.length === 1 ? "has" : "have"} the shortest median time to contract at ${fastest.median} ${fastest.median === 1 ? "day" : "days"}. The table shows every city with qualifying listed sales and the number used.`;
+
+      const left = 340;
+      const right = 920;
+      const top = 22;
+      const rowHeight = 42;
+      const axisY = top + statistics.length * rowHeight;
+      chart.setAttribute("viewBox", `0 0 1000 ${axisY + 36}`);
+      chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
+      const x = (days) => left + (Math.min(days, DAYS_PLOT_MAXIMUM) / DAYS_PLOT_MAXIMUM) * (right - left);
+      for (let tick = 0; tick <= DAYS_PLOT_MAXIMUM; tick += 25) {
+        const tickX = x(tick);
+        appendSvgElement(chart, "line", {
+          x1: tickX, x2: tickX, y1: top - 8, y2: axisY, class: "boxplot-grid"
+        });
+        const label = appendSvgElement(chart, "text", {
+          x: tickX, y: axisY + 22, "text-anchor": "middle"
+        });
+        label.textContent = tick;
+      }
+
+      let outlierTotal = 0;
+      statistics.forEach((entry, index) => {
+        const y = top + index * rowHeight + rowHeight / 2;
+        const label = appendSvgElement(chart, "text", {
+          x: left - 12, y: y + 4, "text-anchor": "end"
+        });
+        label.textContent = `${entry.city}, ${entry.state}`;
+        appendSvgElement(chart, "line", {
+          x1: x(entry.lowerWhisker), x2: x(entry.upperWhisker), y1: y, y2: y,
+          class: "boxplot-whisker"
+        });
+        [entry.lowerWhisker, entry.upperWhisker].forEach((value) => {
+          appendSvgElement(chart, "line", {
+            x1: x(value), x2: x(value), y1: y - 7, y2: y + 7, class: "boxplot-cap"
+          });
+        });
+        appendSvgElement(chart, "rect", {
+          x: x(entry.q1), y: y - 8, width: Math.max(1, x(entry.q3) - x(entry.q1)), height: 16,
+          class: "boxplot-box"
+        });
+        appendSvgElement(chart, "line", {
+          x1: x(entry.median), x2: x(entry.median), y1: y - 9, y2: y + 9,
+          class: "boxplot-median"
+        });
+
+        entry.outliers.forEach((value, outlierIndex) => {
+          if (value > DAYS_PLOT_MAXIMUM) {
+            outlierTotal += 1;
+            return;
+          }
+          appendSvgElement(chart, "circle", {
+            cx: x(value), cy: y + ((outlierIndex % 5) - 2) * 2.5, r: 1.6,
+            class: "boxplot-outlier"
+          });
+        });
+        const beyondAxis = entry.outliers.filter((value) => value > DAYS_PLOT_MAXIMUM).length;
+        if (beyondAxis) {
+          const note = appendSvgElement(chart, "text", { x: right + 8, y: y + 4 });
+          note.textContent = `+${beyondAxis} >200`;
+        }
+
+        const row = document.createElement("tr");
+        appendTextCell(row, `${entry.city}, ${entry.state}`);
+        appendTextCell(row, `${entry.median} ${entry.median === 1 ? "day" : "days"}`);
+        appendTextCell(row, entry.count.toLocaleString("en-US"));
+        body.append(row);
+      });
+
+      caption.textContent =
+        `${statistics.length} cities · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} sales with both dates`;
+      document.querySelector("#q8-chart-description").textContent =
+        `Horizontal axis shows days from 0 to ${DAYS_PLOT_MAXIMUM}. Cities are ordered from shortest to longest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
+    }
+
+    function updateCityDaysReport(rows) {
+      const minimumInput = document.querySelector("#q8-min-price");
+      const maximumInput = document.querySelector("#q8-max-price");
+      const answer = document.querySelector("#q8-answer");
+      const status = document.querySelector("#q8-status");
+      const chart = document.querySelector("#q8-chart");
+      const body = document.querySelector("#q8-results");
+      const caption = document.querySelector("#q8-caption");
+      const minimum = minimumInput.valueAsNumber;
+      const maximum = maximumInput.valueAsNumber;
+      if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum < 0 || maximum < 0) {
+        answer.textContent = "";
+        status.textContent = "Enter a non-negative amount in both price fields.";
+        chart.replaceChildren();
+        body.replaceChildren();
+        caption.textContent = "";
+        document.querySelector("#q8-chart-description").textContent = "";
+        return;
+      }
+      if (minimum > maximum) {
+        answer.textContent = "";
+        status.textContent = "The minimum price must be less than or equal to the maximum price.";
+        chart.replaceChildren();
+        body.replaceChildren();
+        caption.textContent = "";
+        document.querySelector("#q8-chart-description").textContent = "";
+        return;
+      }
+      status.textContent = "";
+      renderCityDaysOnMarket(rows, minimum, maximum);
     }
 
     function calculateCityStatistics(rows) {
@@ -1554,6 +1789,9 @@
         bedroomSelect.addEventListener("change", () =>
           renderBedroomReport(rows, Number(bedroomSelect.value)));
         renderBedroomReport(rows, defaultBedroomCount.beds);
+        document.querySelectorAll("#q8-min-price, #q8-max-price").forEach((input) =>
+          input.addEventListener("input", () => updateCityDaysReport(rows)));
+        updateCityDaysReport(rows);
         const campusStatistics = calculateCampusStatistics(rows);
         renderSummary(campusStatistics);
         renderTable(campusStatistics);
