@@ -10,6 +10,8 @@ The site reads `data/college_town_home_sales.csv` directly in the browser. Unles
 
 The source is the College-town home sales dataset, version 1.0 (2026), University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. Definitions, column notes, and known data limitations are in [`docs/data_description_sheet.md`](docs/data_description_sheet.md).
 
+The coding agent I used to build this sit was GitHub Copilot. 
+
 ## Repository
 
 | Path | Purpose |
