@@ -152,6 +152,29 @@
       font-size: 1.05rem;
     }
 
+    .reflection-card {
+      margin-top: 1.5rem;
+      padding: clamp(1rem, 3vw, 1.75rem);
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      box-shadow: 0 0.75rem 2rem rgb(24 48 61 / 8%);
+    }
+
+    .reflection-card h3 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 1.8rem);
+      font-weight: 500;
+      line-height: 1.15;
+    }
+
+    .coding-agent-reflection > p:not(.eyebrow) {
+      max-width: 58rem;
+      margin: 1rem 0 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
     .chart-legend {
       display: flex;
       flex-wrap: wrap;
@@ -1346,27 +1369,41 @@
         <p class="rule"><strong>Price rule:</strong> The entered maximum budget is inclusive. This report follows the site's valid-price scope: sales below $10,000 or above $5,000,000 are never included, even if the entered budget extends beyond those limits. The selected minimum bedroom count is inclusive. The median and histogram include matching sales for the selected campus area.</p>
       </section>
 
-      <section id="address-quality" aria-labelledby="address-quality-title">
-        <p class="eyebrow">Data quality · Repeated addresses</p>
-        <h2 id="address-quality-title">Why a street address is not a unique sale</h2>
-        <p id="address-quality-answer" class="answer" aria-live="polite"></p>
-        <div class="table-wrap">
-          <table id="address-quality-table">
-            <caption id="address-quality-caption"></caption>
-            <thead>
-              <tr>
-                <th scope="col">Place</th>
-                <th scope="col">Eligible sales kept</th>
-                <th scope="col">Median kept</th>
-                <th scope="col">Sales after address dedup</th>
-                <th scope="col">Median after address dedup</th>
-                <th scope="col">Median change</th>
-              </tr>
-            </thead>
-            <tbody id="address-quality-results"></tbody>
-          </table>
-        </div>
-        <p class="rule"><strong>Handling:</strong> Keep every sale, keyed by <code>listing_id</code>; do not deduplicate on address. The comparison is an intentionally naïve counterfactual: within each <code>address_street</code>, city, state, and ZIP group, it keeps only the first eligible CSV row. A repeated address may be separate condo units or separate sales, and the source does not establish that those rows are duplicates.</p>
+      <section id="insights" aria-labelledby="insights-title">
+        <p class="eyebrow">Reflection</p>
+        <h2 id="insights-title">Insights</h2>
+        <p class="intro">Two short reflections exploring a data-quality issue and its impact on the results, as well as the experience of building this analysis with a coding agent.</p>
+
+        <section id="address-quality" class="reflection-card" aria-labelledby="address-quality-title">
+          <p class="eyebrow">Data quality · Repeated addresses</p>
+          <h2 id="address-quality-title">Why a street address is not a unique sale</h2>
+          <p id="address-quality-answer" class="answer" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table id="address-quality-table">
+              <caption id="address-quality-caption"></caption>
+              <thead>
+                <tr>
+                  <th scope="col">Place</th>
+                  <th scope="col">Eligible sales kept</th>
+                  <th scope="col">Median kept</th>
+                  <th scope="col">Sales after address dedup</th>
+                  <th scope="col">Median after address dedup</th>
+                  <th scope="col">Median change</th>
+                </tr>
+              </thead>
+              <tbody id="address-quality-results"></tbody>
+            </table>
+          </div>
+          <p class="rule"><strong>Handling:</strong> Keep every sale, keyed by <code>listing_id</code>; do not deduplicate on address. The comparison is an intentionally naïve counterfactual: within each <code>address_street</code>, city, state, and ZIP group, it keeps only the first eligible CSV row. A repeated address may be separate condo units or separate sales, and the source does not establish that those rows are duplicates.</p>
+        </section>
+
+        <article class="reflection-card coding-agent-reflection" aria-labelledby="coding-agent-reflection-title">
+          <p class="eyebrow">Reflection · Coding agent</p>
+          <h3 id="coding-agent-reflection-title">Building the analysis with a coding agent</h3>
+          <p>The coding agent was useful because it could carry an analysis all the way into the website: calculate results from the CSV, update the chart and written answer, and check that filters changed both together. That was faster than calculating in a notebook and then manually transferring results into the site. It also helped with checks that are awkward in a notebook, such as confirming Q7–Q10 update in the browser across screen sizes and themes.</p>
+          <p>It still made mistakes that needed independent checking. For the campus-area tax comparison, its first scratch calculation included all positive sale prices, rather than the site’s established $10,000–$5,000,000 range. Comparing the calculation with the documented rule exposed the mismatch; I recalculated consistently and checked that the $1 billion tax value was excluded by the tax-to-price rule. A pandas or SQL notebook would make that kind of calculation easy to inspect row by row, but it wouldn’t by itself test the finished interactive chart.</p>
+          <p>For this project, I’d prefer the agent for implementing and verifying the complete site, paired with independent calculations for important results. A notebook is still my preference for open-ended exploration; the agent’s speed is most valuable once the analysis needs to become a working, tested feature.</p>
+        </article>
       </section>
 
       <section id="data-methods" class="data-methods" aria-labelledby="data-methods-title">
