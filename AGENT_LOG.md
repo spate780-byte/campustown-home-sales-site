@@ -56,3 +56,40 @@ Read AGENTS.md first. Review the existing website against all ten graded questio
 ````
 - **Agent produced:** Added a Q4 diverging percent-change chart with data-derived labels/tooltips, filtered Q5 to valid-price sales, and made tie reporting/ranks explicit for Q1–Q3 and Q6.
 - **Checked or changed:** Independently calculated the city/campus results from the CSV and exercised the page with the actual dataset. Q5 originally included 28,042 date-complete sales, 14 outside the valid-price scope; the corrected result uses 28,028 and preserves the same medians and fastest/slowest tie. Verified dynamic Q7–Q10 selections, inclusive $5,000,000 range/budget endpoints, empty and invalid inputs, zero-count months, peak ties, synthetic tied leaders, all ten chart/answer sections, and theme toggling. The Q4 comparison had no chart; the new chart uses the existing campus table values and provides bar tooltips.
+
+## 2026-12-09: Interactive dashboard and responsive controls
+
+- **Asked:**
+````text
+Read AGENTS.md first. Preserve the existing ten graded questions, calculations, charts, written answers, styling, and layout.
+
+Add the following missing website requirements:
+
+A dashboard with filters for campus area or city, year, number of bedrooms, and price range. Include dynamically updating key numbers for median sale price and total sales.
+
+An interactive map showing campus or city locations. Clicking a location must update the related charts and key numbers.
+
+A distance-to-campus range filter with a draggable minimum/maximum slider and editable number inputs that stay synchronized.
+
+A garage, basement, or fireplace filter with Any, Yes, No, and Unknown options. Treat blank values as unknown.
+
+Shareable filter settings saved in the URL. Opening a copied URL must restore the same filter selections.
+
+A side-by-side comparison allowing visitors to select two cities or campus areas and compare their median sale prices and total sales.
+
+Sortable results tables that allow visitors to sort by clicking column headers.
+
+Verify responsive layouts on desktop, tablet, and phone screens. Ensure there is no horizontal scrolling on mobile.
+
+Preserve the existing light and dark mode toggle and ensure all new charts, maps, tables, and controls remain readable in both modes.
+
+Add a dedicated Data and Methods section explaining the valid-price rule, days-on-market calculation, missing-value handling, and dataset citation.
+
+Keep the general dashboard filters independent of the graded Q1–Q10 answers wherever applying unrelated filters would violate their specific grading rules.
+
+Test all ten website requirements. Do not remove or redesign any existing graded questions.
+
+When finished, commit the changes to a new branch and open a pull request into main.
+````
+- **Agent produced:** Added an independent, data-derived dashboard with city/campus and year/bedroom/price filters, campus-distance sliders and number inputs, unknown-aware property filters, a clickable coordinate map, shareable URL state, location comparisons, and sortable tables. Added the Data and Methods section and phone-sized chart/map layouts; Q1–Q10 calculations and outputs remain independent of dashboard filters.
+- **Checked or changed:** Exercised all ten requested requirements in Playwright against the repository CSV. Verified filter counts and medians against direct row filtering, blank-value counts for all three property attributes, map marker and map-key interactions, URL restoration in a new tab, comparisons, sortable tables, and unchanged Q1–Q10 answers. Checked 1440px desktop, 900px tablet, and 390px phone widths; document width matched the viewport and chart/map containers did not overflow on the phone. Also checked light/dark colors and JavaScript syntax. A file URL cannot load the relative CSV in Chromium, so browser runs injected the same CSV bytes from the repository's public raw-data URL.
