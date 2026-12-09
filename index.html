@@ -20,6 +20,7 @@
       --accent: #0f6975;
       --accent-dark: #084952;
       --mean: #bd6b14;
+      --error: #a12727;
     }
 
     :root[data-theme="dark"] {
@@ -36,6 +37,7 @@
       --accent: #65cad5;
       --accent-dark: #8ee0e5;
       --mean: #f2ad58;
+      --error: #ff9a9a;
     }
 
     * { box-sizing: border-box; }
@@ -415,7 +417,7 @@
     }
 
     .error {
-      color: #a12727 !important;
+      color: var(--error) !important;
     }
 
     footer {
@@ -1134,10 +1136,16 @@
       themeToggle.textContent = isDark ? "Use light mode" : "Use dark mode";
     };
 
-    applyTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const savedTheme = window.localStorage.getItem("college-town-home-sales-theme");
+    const initialTheme = savedTheme === "light" || savedTheme === "dark"
+      ? savedTheme
+      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    applyTheme(initialTheme);
     themeToggle.addEventListener("click", () => {
       const isDark = document.documentElement.dataset.theme !== "dark";
-      applyTheme(isDark ? "dark" : "light");
+      const theme = isDark ? "dark" : "light";
+      applyTheme(theme);
+      window.localStorage.setItem("college-town-home-sales-theme", theme);
     });
 
     function renderTable(statistics) {
