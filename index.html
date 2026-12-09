@@ -219,22 +219,28 @@
       text-align: right;
     }
 
-    .boxplot {
+    .boxplot, .tax-scatter {
       display: block;
       width: 100%;
       min-width: 58rem;
       height: auto;
     }
 
-    .boxplot text {
+    .boxplot text, .tax-scatter text {
       fill: var(--muted);
       font-family: inherit;
       font-size: 12px;
     }
 
-    .boxplot-grid {
+    .boxplot-grid, .tax-scatter-grid {
       stroke: var(--line);
       stroke-dasharray: 2 4;
+    }
+
+    .tax-scatter-point {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 2;
     }
 
     .boxplot-whisker, .boxplot-cap {
@@ -605,6 +611,13 @@
         <p class="eyebrow">Q6 · Campus areas · Annual property tax burden</p>
         <h2 id="tax-title">Which campus area has the highest property tax burden?</h2>
         <p id="tax-answer" class="answer"></p>
+        <figure aria-labelledby="tax-chart-caption">
+          <figcaption id="tax-chart-caption">Aggregate annual property tax as a share of sale price</figcaption>
+          <div class="chart-frame">
+            <svg id="tax-chart" class="tax-scatter" role="img" aria-labelledby="tax-chart-caption tax-chart-description"></svg>
+          </div>
+          <p id="tax-chart-description" class="chart-scale"></p>
+        </figure>
         <div class="table-wrap">
           <table>
             <caption id="tax-caption"></caption>
@@ -1185,11 +1198,62 @@
       return statistics;
     }
 
+    function renderCampusTaxScatter(statistics) {
+      const chart = document.querySelector("#tax-chart");
+      const left = 340;
+      const right = 940;
+      const top = 22;
+      const rowHeight = 40;
+      const axisY = top + statistics.length * rowHeight;
+      const chartHeight = axisY + 56;
+      const maximumPercent = Math.ceil(
+        Math.max(...statistics.map((entry) => entry.burden * 100)) * 4
+      ) / 4;
+      const x = (percent) => left + (percent / maximumPercent) * (right - left);
+      chart.setAttribute("viewBox", `0 0 1000 ${chartHeight}`);
+      chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
+      chart.replaceChildren();
+
+      for (let tick = 0; tick <= maximumPercent * 4; tick += 1) {
+        const percent = tick / 4;
+        const tickX = x(percent);
+        appendSvgElement(chart, "line", {
+          x1: tickX, x2: tickX, y1: top - 8, y2: axisY, class: "tax-scatter-grid"
+        });
+        const label = appendSvgElement(chart, "text", {
+          x: tickX, y: axisY + 20, "text-anchor": "middle"
+        });
+        label.textContent = taxPercent.format(percent / 100);
+      }
+
+      statistics.forEach((entry, index) => {
+        const y = top + index * rowHeight + rowHeight / 2;
+        const label = appendSvgElement(chart, "text", {
+          x: left - 12, y: y + 4, "text-anchor": "end"
+        });
+        label.textContent = entry.university;
+
+        const point = appendSvgElement(chart, "circle", {
+          cx: x(entry.burden * 100), cy: y, r: 6, class: "tax-scatter-point"
+        });
+        const tooltip = appendSvgElement(point, "title");
+        tooltip.textContent = `${entry.university}: ${taxPercent.format(entry.burden)}`;
+      });
+
+      const axisLabel = appendSvgElement(chart, "text", {
+        x: (left + right) / 2, y: chartHeight - 6, "text-anchor": "middle"
+      });
+      axisLabel.textContent = "Tax burden (% of total sale price)";
+      document.querySelector("#tax-chart-description").textContent =
+        "Each point shows one campus area's total annual property tax divided by its total sale price, using qualifying sales only.";
+    }
+
     function renderCampusTaxBurden(statistics) {
       const highest = statistics[0];
       const lowest = statistics[statistics.length - 1];
       document.querySelector("#tax-answer").textContent =
         `Highest: ${highest.university} (${taxPercent.format(highest.burden)}). Lowest: ${lowest.university} (${taxPercent.format(lowest.burden)}).`;
+      renderCampusTaxScatter(statistics);
 
       const results = document.querySelector("#tax-results");
       statistics.forEach((entry) => {
