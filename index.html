@@ -377,6 +377,257 @@
       align-items: start;
     }
 
+    .dashboard-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .dashboard-control {
+      min-width: 0;
+      margin: 0;
+      padding: 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 0.6rem;
+      background: var(--surface);
+    }
+
+    .dashboard-control label,
+    .dashboard-control legend {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .dashboard-control select,
+    .dashboard-control input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      margin-top: 0.3rem;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--line);
+      border-radius: 0.4rem;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .dashboard-control select:focus-visible,
+    .dashboard-control input:focus-visible,
+    .dashboard-control button:focus-visible,
+    .map-marker:focus-visible,
+    .sort-button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .distance-inputs,
+    .distance-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .distance-sliders {
+      position: relative;
+      display: block;
+      height: 2rem;
+      margin: 0.25rem 0;
+    }
+
+    .distance-sliders input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      margin: 0;
+      appearance: none;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .distance-sliders input::-webkit-slider-runnable-track {
+      height: 0.35rem;
+      border-radius: 1rem;
+      background: var(--chart-track);
+    }
+
+    .distance-sliders input::-moz-range-track {
+      height: 0.35rem;
+      border-radius: 1rem;
+      background: var(--chart-track);
+    }
+
+    .distance-sliders input::-webkit-slider-thumb {
+      width: 1rem;
+      height: 1rem;
+      margin-top: -0.32rem;
+      appearance: none;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+      pointer-events: auto;
+      cursor: grab;
+    }
+
+    .distance-sliders input::-moz-range-thumb {
+      width: 0.8rem;
+      height: 0.8rem;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+      pointer-events: auto;
+      cursor: grab;
+    }
+
+    .distance-sliders input:focus-visible { z-index: 1; }
+
+    .dashboard-map-wrap,
+    .dashboard-chart-wrap {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: var(--surface);
+    }
+
+    #location-map,
+    #dashboard-chart {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .map-grid,
+    .dashboard-grid {
+      stroke: var(--line);
+      stroke-dasharray: 3 5;
+    }
+
+    #location-map text,
+    #dashboard-chart text {
+      fill: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .map-marker { cursor: pointer; }
+    .map-marker circle {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 3;
+      transition: r 120ms ease, fill 120ms ease;
+    }
+
+    .map-marker.is-selected circle {
+      fill: var(--mean);
+      stroke: var(--ink);
+      stroke-width: 4;
+    }
+
+    .map-marker-index {
+      fill: var(--surface) !important;
+      font-size: 13px !important;
+      font-weight: 700;
+    }
+
+    .map-location-list { display: none; }
+
+    .map-marker:hover circle,
+    .map-marker:focus circle { r: 10px; }
+
+    .dashboard-bar { fill: var(--accent); }
+    .dashboard-bar.is-empty { fill: var(--chart-track); }
+
+    .dashboard-metrics,
+    .comparison-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+
+    .metric-card,
+    .comparison-card {
+      min-width: 0;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.7rem;
+      background: var(--surface);
+    }
+
+    .metric-card span,
+    .comparison-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .metric-card strong,
+    .comparison-card strong {
+      display: block;
+      margin-top: 0.25rem;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .comparison-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 1.25rem 0 0.5rem;
+    }
+
+    .comparison-controls label {
+      min-width: 0;
+      font-weight: 700;
+    }
+
+    .comparison-controls select {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      margin-top: 0.3rem;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid var(--line);
+      border-radius: 0.4rem;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .sort-button {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      letter-spacing: inherit;
+      text-align: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+    }
+
+    .sort-indicator {
+      display: inline-block;
+      margin-left: 0.25rem;
+      color: var(--accent-dark);
+    }
+
+    .data-methods {
+      max-width: 60rem;
+    }
+
+    .data-methods h3 {
+      margin: 1.5rem 0 0.35rem;
+      font-size: 1.15rem;
+    }
+
+    .data-methods p { margin: 0.5rem 0; }
+    .data-methods cite { font-style: normal; }
+
     .rank-panel {
       min-width: 0;
       padding: 1rem;
@@ -539,11 +790,77 @@
 
     @media (max-width: 64rem) {
       .rank-charts { grid-template-columns: 1fr; }
+      .dashboard-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 34rem) {
       main { width: min(100% - 1.25rem, 72rem); padding-top: 2rem; }
       .rank-panel { padding: 0.75rem; }
+      .dashboard-controls,
+      .comparison-controls { grid-template-columns: 1fr; }
+      .dashboard-metrics,
+      .comparison-cards { gap: 0.55rem; }
+      .metric-card,
+      .comparison-card { padding: 0.7rem; }
+      .dashboard-control { padding: 0.7rem; }
+      #location-map text,
+      #dashboard-chart text { font-size: 16px; }
+      .dashboard-map-wrap,
+      .dashboard-chart-wrap { overflow: hidden; }
+      .map-location-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem;
+        margin-top: 0.6rem;
+      }
+      .map-location-list button {
+        min-width: 0;
+        padding: 0.35rem 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 0.4rem;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.82rem;
+        overflow-wrap: anywhere;
+        text-align: left;
+      }
+      .map-location-list button[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--rule-surface);
+        color: var(--accent-dark);
+        font-weight: 700;
+      }
+      .chart-frame {
+        overflow-x: hidden;
+        padding: 0.35rem;
+      }
+      .chart-list { min-width: 0; }
+      .chart-row {
+        grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+        gap: 0.5rem;
+      }
+      .chart-city { overflow-wrap: anywhere; }
+      .boxplot,
+      .tax-scatter,
+      .change-chart,
+      .monthly-chart,
+      .histogram-chart { min-width: 0; }
+      .boxplot text,
+      .tax-scatter text,
+      .change-chart text,
+      .monthly-chart text,
+      .histogram-chart text { font-size: 30px; }
+      .boxplot-label,
+      .tax-scatter-label,
+      .change-chart-label { display: none; }
+      .tax-scatter-point { r: 14px; }
+      th, td {
+        padding: 0.45rem 0.35rem;
+        overflow-wrap: anywhere;
+        font-size: 0.75rem;
+      }
+      table { min-width: 0; }
       .rank-charts .chart-row {
         grid-template-columns: 1.6rem minmax(5.5rem, 0.9fr) minmax(8rem, 1.3fr);
         gap: 0.35rem;
@@ -569,6 +886,126 @@
 
     <p id="status" role="status">Loading sale records…</p>
     <div id="report" hidden>
+      <section id="dashboard" aria-labelledby="dashboard-title">
+        <p class="eyebrow">Explore the data</p>
+        <h2 id="dashboard-title">Sales dashboard</h2>
+        <p class="answer">Use these general filters to explore valid-price sales. Their selections are saved in this page's URL for sharing, and they do not change the separate calculations or answers in graded Q1–Q10.</p>
+        <div class="dashboard-controls" aria-label="Dashboard filters">
+          <div class="dashboard-control">
+            <label for="filter-area-type">Location grouping</label>
+            <select id="filter-area-type">
+              <option value="city">City</option>
+              <option value="university">Campus area</option>
+            </select>
+            <label for="filter-location">Campus area or city</label>
+            <select id="filter-location"></select>
+          </div>
+          <div class="dashboard-control">
+            <label for="filter-year">Sale year</label>
+            <select id="filter-year"></select>
+            <label for="filter-bedrooms">Bedrooms</label>
+            <select id="filter-bedrooms"></select>
+          </div>
+          <div class="dashboard-control">
+            <label for="filter-min-price">Minimum sale price (inclusive)</label>
+            <input id="filter-min-price" type="number" min="0" step="any" value="10000">
+            <label for="filter-max-price">Maximum sale price (inclusive)</label>
+            <input id="filter-max-price" type="number" min="0" step="any" value="5000000">
+          </div>
+          <fieldset class="dashboard-control">
+            <legend>Distance to campus (miles, inclusive)</legend>
+            <div class="distance-inputs">
+              <label for="distance-min">Minimum
+                <input id="distance-min" type="number" min="0" step="0.1">
+              </label>
+              <label for="distance-max">Maximum
+                <input id="distance-max" type="number" min="0" step="0.1">
+              </label>
+            </div>
+            <div class="distance-sliders" aria-label="Distance range slider">
+              <input id="distance-min-range" type="range" min="0" step="0.1" aria-label="Minimum distance to campus">
+              <input id="distance-max-range" type="range" min="0" step="0.1" aria-label="Maximum distance to campus">
+            </div>
+          </fieldset>
+          <div class="dashboard-control">
+            <label for="filter-garage">Garage</label>
+            <select id="filter-garage">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div class="dashboard-control">
+            <label for="filter-basement">Basement</label>
+            <select id="filter-basement">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div class="dashboard-control">
+            <label for="filter-fireplace">Fireplace</label>
+            <select id="filter-fireplace">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+        </div>
+        <p id="dashboard-status" class="answer" aria-live="polite"></p>
+        <figure aria-labelledby="location-map-caption">
+          <figcaption id="location-map-caption">Interactive location map · click a marker to filter the dashboard</figcaption>
+          <div class="dashboard-map-wrap">
+            <svg id="location-map" viewBox="0 0 1000 520" role="group" aria-labelledby="location-map-caption location-map-description"></svg>
+          </div>
+          <div id="map-locations" class="map-location-list" aria-label="Map location key"></div>
+          <p id="location-map-description" class="chart-scale">Locations are plotted from dataset latitude and longitude coordinates.</p>
+        </figure>
+        <div class="dashboard-metrics" aria-live="polite">
+          <div class="metric-card"><span>Median sale price</span><strong id="dashboard-median">—</strong></div>
+          <div class="metric-card"><span>Total sales</span><strong id="dashboard-sales">—</strong></div>
+        </div>
+        <figure aria-labelledby="dashboard-chart-caption">
+          <figcaption id="dashboard-chart-caption">Sale-price distribution for the current dashboard selection</figcaption>
+          <div class="dashboard-chart-wrap">
+            <svg id="dashboard-chart" viewBox="0 0 900 360" role="img" aria-labelledby="dashboard-chart-caption dashboard-chart-description"></svg>
+          </div>
+          <p id="dashboard-chart-description" class="chart-scale"></p>
+        </figure>
+        <div class="table-wrap">
+          <table id="dashboard-table">
+            <caption id="dashboard-table-caption">Sales grouped by the selected location type</caption>
+            <thead>
+              <tr><th scope="col">Location</th><th scope="col">Median sale price</th><th scope="col">Total sales</th></tr>
+            </thead>
+            <tbody id="dashboard-results"></tbody>
+          </table>
+        </div>
+        <section aria-labelledby="comparison-title">
+          <p class="eyebrow">Compare locations</p>
+          <h3 id="comparison-title">Compare two cities or campus areas</h3>
+          <div class="comparison-controls">
+            <label for="compare-type">Compare by
+              <select id="compare-type">
+                <option value="city">City</option>
+                <option value="university">Campus area</option>
+              </select>
+            </label>
+            <label for="compare-first">First location
+              <select id="compare-first"></select>
+            </label>
+            <label for="compare-second">Second location
+              <select id="compare-second"></select>
+            </label>
+          </div>
+          <p class="answer">Comparison uses the year, bedroom, price, distance, and property filters above, but ignores the single-location filter.</p>
+          <div id="comparison-results" class="comparison-cards" aria-live="polite"></div>
+        </section>
+      </section>
+
       <section aria-labelledby="q1-title">
         <p class="eyebrow">Q1 · City medians · Valid sale prices only</p>
         <h2 id="q1-title">Which city has the highest median sale price?</h2>
@@ -862,6 +1299,20 @@
         </figure>
         <p class="rule"><strong>Price rule:</strong> The entered maximum budget is inclusive. This report follows the site's valid-price scope: sales below $10,000 or above $5,000,000 are never included, even if the entered budget extends beyond those limits. The selected minimum bedroom count is inclusive. The median and histogram include matching sales for the selected campus area.</p>
       </section>
+
+      <section id="data-methods" class="data-methods" aria-labelledby="data-methods-title">
+        <p class="eyebrow">About the numbers</p>
+        <h2 id="data-methods-title">Data and Methods</h2>
+        <h3>Valid sale prices</h3>
+        <p>Unless a graded question explicitly says to use all rows, sale-price analyses use prices from $10,000 to $5,000,000, inclusive. The dashboard median and sale count use this same valid-price scope, intersected with the selected price range.</p>
+        <h3>Days on market</h3>
+        <p>Days on market is <code>contract_date</code> minus <code>list_date</code>, measured in whole days. A row is included only when both dates are present and valid; <code>sale_date</code> is not used for this calculation.</p>
+        <h3>Missing values</h3>
+        <p>Blank garage, basement, or fireplace values are treated as unknown, not as “No.” Rows missing either listing or contract date are excluded from days-on-market results, not counted as zero. A selected dashboard year requires a valid <code>sale_date</code>; “All years” does not remove rows just because their sale date is blank. The original dataset is read-only and its identifiers, including ZIP codes, county FIPS codes, and parcel numbers, are retained as text.</p>
+        <h3>Source and citation</h3>
+        <p>The CSV contains one row per completed sale and was collected from public property listings in March 2026. Its values are as reported by the collection source and have not been verified against county records. Source notes and column definitions are in the <a href="docs/data_description_sheet.md">data description sheet</a>.</p>
+        <p><cite>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</cite></p>
+      </section>
     </div>
 
     <footer>
@@ -1144,8 +1595,11 @@
         });
         const title = appendSvgElement(point, "title");
         title.textContent = `${MONTH_NAMES[index]}: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`;
+        const compact = window.innerWidth <= 544;
         const label = appendSvgElement(chart, "text", {
-          x: x(index), y: 398, "text-anchor": "middle"
+          x: x(index), y: 398, "text-anchor": "middle",
+          class: "monthly-month-label",
+          display: compact && index % 3 !== 0 && index !== MONTH_NAMES.length - 1 ? "none" : "inline"
         });
         label.textContent = MONTH_NAMES[index];
 
@@ -1251,12 +1705,15 @@
         });
         const title = appendSvgElement(bar, "title");
         title.textContent = `${index} to under ${index + 1} miles: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`;
-        const label = appendSvgElement(chart, "text", {
-          x: x(index) + bandWidth / 2,
-          y: 378,
-          "text-anchor": "middle"
-        });
-        label.textContent = `${index}–${index + 1}`;
+        if (window.innerWidth > 544 || index % 2 === 0 || index === binCount - 1) {
+          const label = appendSvgElement(chart, "text", {
+            x: x(index) + bandWidth / 2,
+            y: 378,
+            "text-anchor": "middle",
+            class: "histogram-bin-label"
+          });
+          label.textContent = `${index}–${index + 1}`;
+        }
       });
 
       description.textContent = resultsCount === 0
@@ -1304,7 +1761,7 @@
       statistics.forEach((entry, index) => {
         const y = top + index * rowHeight + rowHeight / 2;
         const label = appendSvgElement(chart, "text", {
-          x: left - 12, y: y + 4, "text-anchor": "end"
+          x: left - 12, y: y + 4, "text-anchor": "end", class: "boxplot-label"
         });
         label.textContent = entry.university;
 
@@ -1473,7 +1930,7 @@
       statistics.forEach((entry, index) => {
         const y = top + index * rowHeight + rowHeight / 2;
         const label = appendSvgElement(chart, "text", {
-          x: left - 12, y: y + 4, "text-anchor": "end"
+          x: left - 12, y: y + 4, "text-anchor": "end", class: "boxplot-label"
         });
         label.textContent = `${entry.city}, ${entry.state}`;
         appendSvgElement(chart, "line", {
@@ -2029,7 +2486,7 @@
       statistics.forEach((entry, index) => {
         const y = top + index * rowHeight + rowHeight / 2;
         const label = appendSvgElement(chart, "text", {
-          x: left - 12, y: y + 4, "text-anchor": "end"
+          x: left - 12, y: y + 4, "text-anchor": "end", class: "tax-scatter-label"
         });
         label.textContent = entry.university;
 
@@ -2117,7 +2574,8 @@
         const label = appendSvgElement(chart, "text", {
           x: left - 12,
           y: y + 4,
-          "text-anchor": "end"
+          "text-anchor": "end",
+          class: "change-chart-label"
         });
         label.textContent = entry.university;
 
@@ -2204,6 +2662,682 @@
           });
           results.append(row);
         });
+    }
+
+    function dashboardGroups(rows, type) {
+      const groups = new Map();
+      rows.forEach((row) => {
+        const key = type === "city"
+          ? JSON.stringify([row.city, row.state])
+          : row.university;
+        const label = type === "city" ? `${row.city}, ${row.state}` : row.university;
+        if (!groups.has(key)) {
+          groups.set(key, { key, label, latitude: 0, longitude: 0, coordinateCount: 0, count: 0 });
+        }
+        const group = groups.get(key);
+        const latitude = Number(row.latitude);
+        const longitude = Number(row.longitude);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          throw new Error(`A sale record has invalid map coordinates for ${label}.`);
+        }
+        group.latitude += latitude;
+        group.longitude += longitude;
+        group.coordinateCount += 1;
+        group.count += 1;
+      });
+
+      return [...groups.values()].map((group) => ({
+        ...group,
+        latitude: group.latitude / group.coordinateCount,
+        longitude: group.longitude / group.coordinateCount
+      })).sort((a, b) => a.label.localeCompare(b.label));
+    }
+
+    function addSelectOptions(select, options, includeAll = false) {
+      select.replaceChildren();
+      if (includeAll) {
+        const option = document.createElement("option");
+        option.value = "all";
+        option.textContent = "All";
+        select.append(option);
+      }
+      options.forEach(({ value, label }) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.append(option);
+      });
+    }
+
+    function dashboardStateFromUrl(groupsByType, years, bedrooms, distanceMaximum) {
+      const parameters = new URLSearchParams(window.location.search);
+      const areaType = ["city", "university"].includes(parameters.get("area"))
+        ? parameters.get("area")
+        : "city";
+      const locationKey = parameters.get("location") ?? "all";
+      const knownLocations = new Set(groupsByType[areaType].map((group) => group.key));
+      const year = parameters.get("year") ?? "all";
+      const bedroom = parameters.get("beds") ?? "all";
+      const status = (name) => ["any", "yes", "no", "unknown"].includes(parameters.get(name))
+        ? parameters.get(name)
+        : "any";
+      const numeric = (name, fallback, minimum, maximum) => {
+        const value = Number(parameters.get(name));
+        return parameters.has(name) && Number.isFinite(value) && value >= minimum && value <= maximum
+          ? value
+          : fallback;
+      };
+      return {
+        areaType,
+        location: locationKey === "all" || knownLocations.has(locationKey) ? locationKey : "all",
+        year: year === "all" || years.includes(Number(year)) ? year : "all",
+        bedrooms: bedroom === "all" || bedrooms.includes(Number(bedroom)) ? bedroom : "all",
+        minimumPrice: numeric("min", MINIMUM_PRICE, 0, Number.MAX_SAFE_INTEGER),
+        maximumPrice: numeric("max", MAXIMUM_PRICE, 0, Number.MAX_SAFE_INTEGER),
+        minimumDistance: numeric("dmin", 0, 0, distanceMaximum),
+        maximumDistance: numeric("dmax", distanceMaximum, 0, distanceMaximum),
+        garage: status("garage"),
+        basement: status("basement"),
+        fireplace: status("fireplace"),
+        comparisonType: ["city", "university"].includes(parameters.get("compare"))
+          ? parameters.get("compare")
+          : "university",
+        comparisonFirst: parameters.get("first") ?? "",
+        comparisonSecond: parameters.get("second") ?? ""
+      };
+    }
+
+    function statusMatches(value, selected) {
+      if (selected === "any") {
+        return true;
+      }
+      const state = value === "1" ? "yes" : value === "0" ? "no" : "unknown";
+      return state === selected;
+    }
+
+    function getDashboardRows(rows, state, ignoreLocation = false) {
+      const minimumPrice = Math.max(MINIMUM_PRICE, state.minimumPrice);
+      const maximumPrice = Math.min(MAXIMUM_PRICE, state.maximumPrice);
+      if (minimumPrice > maximumPrice || state.minimumDistance > state.maximumDistance) {
+        return [];
+      }
+      return rows.filter((row) => {
+        const price = Number(row.sale_price);
+        const distance = Number(row.miles_to_campus);
+        if (!Number.isFinite(price) || !Number.isFinite(distance)) {
+          throw new Error("A dashboard sale has an invalid price or campus distance.");
+        }
+        if (price < minimumPrice || price > maximumPrice
+          || distance < state.minimumDistance || distance > state.maximumDistance) {
+          return false;
+        }
+        if (state.year !== "all" && (!row.sale_date || row.sale_date.slice(0, 4) !== state.year)) {
+          return false;
+        }
+        if (state.bedrooms !== "all" && Number(row.beds) !== Number(state.bedrooms)) {
+          return false;
+        }
+        if (!statusMatches(row.has_garage, state.garage)
+          || !statusMatches(row.has_basement, state.basement)
+          || !statusMatches(row.has_fireplace, state.fireplace)) {
+          return false;
+        }
+        if (!ignoreLocation && state.location !== "all") {
+          const key = state.areaType === "city"
+            ? JSON.stringify([row.city, row.state])
+            : row.university;
+          if (key !== state.location) {
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function appendDashboardMapGrid(svg) {
+      const compact = window.innerWidth <= 544;
+      const left = compact ? 34 : 78;
+      const right = compact ? 406 : 960;
+      const top = compact ? 18 : 36;
+      const bottom = compact ? 268 : 458;
+      svg.setAttribute("viewBox", compact ? "0 0 420 320" : "0 0 1000 520");
+      const longitudes = [-120, -110, -100, -90, -80, -70];
+      const latitudes = [25, 30, 35, 40, 45, 50];
+      longitudes.forEach((longitude) => {
+        const x = left + ((longitude + 125) / 59) * (right - left);
+        appendSvgElement(svg, "line", {
+          x1: x, x2: x, y1: top, y2: bottom, class: "map-grid"
+        });
+        const label = appendSvgElement(svg, "text", {
+          x, y: bottom + 24, "text-anchor": "middle"
+        });
+        label.textContent = `${Math.abs(longitude)}°W`;
+      });
+      latitudes.forEach((latitude) => {
+        const y = bottom - ((latitude - 24) / 26) * (bottom - top);
+        appendSvgElement(svg, "line", {
+          x1: left, x2: right, y1: y, y2: y, class: "map-grid"
+        });
+        const label = appendSvgElement(svg, "text", {
+          x: left - 12, y: y + 4, "text-anchor": "end"
+        });
+        label.textContent = `${latitude}°N`;
+      });
+      return { left, right, top, bottom };
+    }
+
+    function shortMapLabel(group, type) {
+      if (type === "city") {
+        return group.label;
+      }
+      const abbreviations = {
+        "Purdue University": "Purdue",
+        "The Pennsylvania State University": "Penn State",
+        "The University of Iowa": "Iowa",
+        "The University of North Carolina at Chapel Hill": "UNC",
+        "University of California, Davis": "UC Davis",
+        "University of Florida": "Florida",
+        "University of Georgia": "Georgia",
+        "University of Illinois Urbana-Champaign": "Illinois",
+        "University of Michigan": "Michigan",
+        "University of Virginia": "Virginia",
+        "University of Wisconsin-Madison": "Wisconsin"
+      };
+      return abbreviations[group.label] ?? group.label;
+    }
+
+    function renderDashboardMap(groups, type, selected, counts) {
+      const svg = document.querySelector("#location-map");
+      const locationList = document.querySelector("#map-locations");
+      const compact = window.innerWidth <= 544;
+      svg.replaceChildren();
+      locationList.replaceChildren();
+      const bounds = appendDashboardMapGrid(svg);
+      groups.forEach((group, index) => {
+        const x = bounds.left + ((group.longitude + 125) / 59) * (bounds.right - bounds.left);
+        const y = bounds.bottom - ((group.latitude - 24) / 26) * (bounds.bottom - bounds.top);
+        const marker = appendSvgElement(svg, "g", {
+          class: `map-marker${group.key === selected ? " is-selected" : ""}`,
+          tabindex: "0",
+          role: "button",
+          "aria-label": `${group.label}, ${counts.get(group.key) ?? 0} matching sales`,
+          "aria-pressed": String(group.key === selected)
+        });
+        const circle = appendSvgElement(marker, "circle", {
+          cx: x,
+          cy: y,
+          r: compact ? (group.key === selected ? 11 : 9) : (group.key === selected ? 9 : 6)
+        });
+        const title = appendSvgElement(circle, "title");
+        title.textContent = `${group.label}: ${counts.get(group.key) ?? 0} matching sales`;
+        const label = appendSvgElement(marker, "text", {
+          x: compact ? x : x + 10,
+          y: compact ? y + 5 : y + 4 + (index % 2) * 12,
+          "text-anchor": compact ? "middle" : "start",
+          "pointer-events": "none",
+          class: compact ? "map-marker-index" : ""
+        });
+        label.textContent = compact ? String(index + 1) : shortMapLabel(group, type);
+        const selectLocation = () => {
+          document.querySelector("#filter-location").value = group.key;
+          updateDashboardFromControls();
+        };
+        marker.addEventListener("click", selectLocation);
+        marker.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectLocation();
+          }
+        });
+        if (compact) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = `${index + 1}. ${group.label}`;
+          button.setAttribute("aria-pressed", String(group.key === selected));
+          button.addEventListener("click", selectLocation);
+          locationList.append(button);
+        }
+      });
+      document.querySelector("#location-map-description").textContent =
+        `Markers show mean latitude and longitude for ${groups.length} ${type === "city" ? "cities" : "campus areas"}. Marker sizes do not imply additional data; keyboard users can focus a marker and press Enter or Space to filter.`;
+    }
+
+    function renderDashboardHistogram(rows, minimumPrice, maximumPrice) {
+      const svg = document.querySelector("#dashboard-chart");
+      const description = document.querySelector("#dashboard-chart-description");
+      svg.replaceChildren();
+      const compact = window.innerWidth <= 544;
+      const left = compact ? 70 : 78;
+      const right = compact ? 405 : 870;
+      const top = compact ? 18 : 24;
+      const bottom = compact ? 252 : 292;
+      const viewBoxWidth = compact ? 420 : 900;
+      const viewBoxHeight = compact ? 320 : 360;
+      svg.setAttribute("viewBox", `0 0 ${viewBoxWidth} ${viewBoxHeight}`);
+      if (rows.length === 0) {
+        description.textContent = "No qualifying sales match the current dashboard filters.";
+        const message = appendSvgElement(svg, "text", {
+          x: viewBoxWidth / 2, y: viewBoxHeight / 2, "text-anchor": "middle"
+        });
+        message.textContent = "No matching sales";
+        return;
+      }
+
+      const binCount = 12;
+      const width = (right - left) / binCount;
+      const counts = Array(binCount).fill(0);
+      rows.forEach((row) => {
+        const price = Number(row.sale_price);
+        const index = maximumPrice === minimumPrice
+          ? 0
+          : Math.min(binCount - 1, Math.floor(((price - minimumPrice) / (maximumPrice - minimumPrice)) * binCount));
+        counts[index] += 1;
+      });
+      const maximumCount = Math.max(...counts);
+      const y = (count) => bottom - (count / Math.max(1, maximumCount)) * (bottom - top);
+      const tickStep = Math.max(1, Math.ceil(maximumCount / 4));
+      const yMaximum = Math.max(1, tickStep * 4);
+      for (let tick = 0; tick <= yMaximum; tick += tickStep) {
+        const tickY = bottom - (tick / yMaximum) * (bottom - top);
+        appendSvgElement(svg, "line", {
+          x1: left, x2: right, y1: tickY, y2: tickY, class: "dashboard-grid"
+        });
+        const tickLabel = appendSvgElement(svg, "text", {
+          x: left - 12, y: tickY + 4, "text-anchor": "end"
+        });
+        tickLabel.textContent = tick.toLocaleString("en-US");
+      }
+      counts.forEach((count, index) => {
+        const bar = appendSvgElement(svg, "rect", {
+          x: left + index * width + width * 0.12,
+          y: y(count),
+          width: width * 0.76,
+          height: Math.max(0, bottom - y(count)),
+          class: `dashboard-bar${count === 0 ? " is-empty" : ""}`
+        });
+        const start = minimumPrice + ((maximumPrice - minimumPrice) * index) / binCount;
+        const end = minimumPrice + ((maximumPrice - minimumPrice) * (index + 1)) / binCount;
+        const title = appendSvgElement(bar, "title");
+        title.textContent = `${currency.format(start)} to ${currency.format(end)}${index === binCount - 1 ? " inclusive" : " exclusive"}: ${count.toLocaleString("en-US")} sales`;
+        if (index % (compact ? 4 : 2) === 0 || index === binCount - 1) {
+          const lastLabel = index === binCount - 1;
+          const label = appendSvgElement(svg, "text", {
+            x: compact && lastLabel ? right - 4 : left + (index + 0.5) * width,
+            y: bottom + 26,
+            "text-anchor": compact && lastLabel ? "end" : "middle"
+          });
+          label.textContent = currency.format(start);
+        }
+      });
+      description.textContent =
+        `Twelve equal-width sale-price bins from ${currency.format(minimumPrice)} to ${currency.format(maximumPrice)}, inclusive. The chart contains ${rows.length.toLocaleString("en-US")} matching sales.`;
+    }
+
+    function renderDashboardTable(rows, type) {
+      const grouped = dashboardGroups(rows, type).map((group) => {
+        const prices = rows.filter((row) => (type === "city"
+          ? JSON.stringify([row.city, row.state])
+          : row.university) === group.key).map((row) => Number(row.sale_price));
+        return { ...group, median: median(prices), count: prices.length };
+      });
+      const results = document.querySelector("#dashboard-results");
+      results.replaceChildren();
+      grouped.forEach((group) => {
+        const row = document.createElement("tr");
+        appendTextCell(row, group.label);
+        appendTextCell(row, currency.format(group.median));
+        appendTextCell(row, group.count.toLocaleString("en-US"));
+        results.append(row);
+      });
+      document.querySelector("#dashboard-table-caption").textContent =
+        `${grouped.length} locations · ${rows.length.toLocaleString("en-US")} matching sales`;
+    }
+
+    function renderComparison(rows, state, groupsByType) {
+      const type = document.querySelector("#compare-type").value;
+      const firstKey = document.querySelector("#compare-first").value;
+      const secondKey = document.querySelector("#compare-second").value;
+      const cards = document.querySelector("#comparison-results");
+      cards.replaceChildren();
+      if (!firstKey || !secondKey || firstKey === secondKey) {
+        cards.textContent = "Choose two different locations to compare.";
+        return;
+      }
+      const baseRows = getDashboardRows(rows, state, true);
+      [firstKey, secondKey].forEach((key) => {
+        const group = groupsByType[type].find((item) => item.key === key);
+        const groupRows = baseRows.filter((row) => (type === "city"
+          ? JSON.stringify([row.city, row.state])
+          : row.university) === key);
+        const card = document.createElement("article");
+        card.className = "comparison-card";
+        const heading = document.createElement("h4");
+        heading.textContent = group?.label ?? "Location";
+        const price = document.createElement("strong");
+        const sales = document.createElement("strong");
+        const priceLabel = document.createElement("span");
+        priceLabel.textContent = "Median sale price";
+        const salesLabel = document.createElement("span");
+        salesLabel.textContent = "Total sales";
+        price.textContent = groupRows.length
+          ? currency.format(median(groupRows.map((row) => Number(row.sale_price))))
+          : "No qualifying sales";
+        sales.textContent = groupRows.length.toLocaleString("en-US");
+        card.append(heading, priceLabel, price, salesLabel, sales);
+        cards.append(card);
+      });
+    }
+
+    function saveDashboardStateToUrl(state) {
+      const url = new URL(window.location.href);
+      const values = {
+        area: state.areaType,
+        location: state.location,
+        year: state.year,
+        beds: state.bedrooms,
+        min: state.minimumPrice,
+        max: state.maximumPrice,
+        dmin: state.minimumDistance,
+        dmax: state.maximumDistance,
+        garage: state.garage,
+        basement: state.basement,
+        fireplace: state.fireplace,
+        compare: document.querySelector("#compare-type").value,
+        first: document.querySelector("#compare-first").value,
+        second: document.querySelector("#compare-second").value
+      };
+      Object.entries(values).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+      window.history.replaceState(null, "", url);
+    }
+
+    function dashboardStateFromControls() {
+      return {
+        areaType: document.querySelector("#filter-area-type").value,
+        location: document.querySelector("#filter-location").value,
+        year: document.querySelector("#filter-year").value,
+        bedrooms: document.querySelector("#filter-bedrooms").value,
+        minimumPrice: document.querySelector("#filter-min-price").valueAsNumber,
+        maximumPrice: document.querySelector("#filter-max-price").valueAsNumber,
+        minimumDistance: document.querySelector("#distance-min").valueAsNumber,
+        maximumDistance: document.querySelector("#distance-max").valueAsNumber,
+        garage: document.querySelector("#filter-garage").value,
+        basement: document.querySelector("#filter-basement").value,
+        fireplace: document.querySelector("#filter-fireplace").value
+      };
+    }
+
+    function updateDashboardFromControls() {
+      if (!dashboardRows) {
+        return;
+      }
+      const state = dashboardStateFromControls();
+      const status = document.querySelector("#dashboard-status");
+      const numberInputs = [
+        "#filter-min-price", "#filter-max-price", "#distance-min", "#distance-max"
+      ].map((selector) => document.querySelector(selector));
+      if (numberInputs.some((input) => !input.validity.valid || !Number.isFinite(input.valueAsNumber))) {
+        status.textContent = "Enter valid nonnegative prices and distances to update the dashboard.";
+        document.querySelector("#dashboard-median").textContent = "—";
+        document.querySelector("#dashboard-sales").textContent = "—";
+        document.querySelector("#dashboard-chart").replaceChildren();
+        document.querySelector("#dashboard-chart-description").textContent =
+          "The chart is unavailable until the numeric filters are valid.";
+        document.querySelector("#dashboard-results").replaceChildren();
+        document.querySelector("#dashboard-table-caption").textContent = "No current results.";
+        document.querySelector("#comparison-results").textContent =
+          "Correct the invalid dashboard filters to update this comparison.";
+        return;
+      }
+      status.textContent = state.minimumPrice > state.maximumPrice || state.minimumDistance > state.maximumDistance
+        ? "Each minimum must be less than or equal to its maximum."
+        : "";
+      const filtered = getDashboardRows(dashboardRows, state);
+      const baseFiltered = getDashboardRows(dashboardRows, state, true);
+      const prices = filtered.map((row) => Number(row.sale_price));
+      document.querySelector("#dashboard-median").textContent =
+        prices.length ? currency.format(median(prices)) : "No matching sales";
+      document.querySelector("#dashboard-sales").textContent = filtered.length.toLocaleString("en-US");
+
+      const currentGroups = dashboardGroups(dashboardRows, state.areaType);
+      const counts = new Map(currentGroups.map((group) => [group.key, 0]));
+      baseFiltered.forEach((row) => {
+        const key = state.areaType === "city"
+          ? JSON.stringify([row.city, row.state])
+          : row.university;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      });
+      renderDashboardMap(
+        currentGroups,
+        state.areaType,
+        state.location,
+        counts
+      );
+      renderDashboardHistogram(
+        filtered,
+        Math.max(MINIMUM_PRICE, state.minimumPrice),
+        Math.min(MAXIMUM_PRICE, state.maximumPrice)
+      );
+      renderDashboardTable(filtered, state.areaType);
+      renderComparison(dashboardRows, state, dashboardGroupsByType);
+      saveDashboardStateToUrl(state);
+    }
+
+    let dashboardRows;
+    let dashboardGroupsByType;
+    let dashboardCompactLayout = window.innerWidth <= 544;
+
+    function setDashboardLocationOptions(groups, selectedKey) {
+      const select = document.querySelector("#filter-location");
+      addSelectOptions(select, groups.map((group) => ({
+        value: group.key,
+        label: group.label
+      })), true);
+      select.value = groups.some((group) => group.key === selectedKey) ? selectedKey : "all";
+    }
+
+    function setComparisonOptions(type, groups, firstKey, secondKey) {
+      const first = document.querySelector("#compare-first");
+      const second = document.querySelector("#compare-second");
+      const options = groups.map((group) => ({ value: group.key, label: group.label }));
+      const ranked = [...groups].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+      const defaultFirst = ranked[0]?.key ?? "";
+      const defaultSecond = ranked.find((group) => group.key !== defaultFirst)?.key ?? "";
+      addSelectOptions(first, options);
+      addSelectOptions(second, options);
+      first.value = groups.some((group) => group.key === firstKey) ? firstKey : defaultFirst;
+      second.value = groups.some((group) => group.key === secondKey && group.key !== first.value)
+        ? secondKey
+        : (groups.find((group) => group.key !== first.value)?.key ?? defaultSecond);
+      document.querySelector("#compare-type").value = type;
+    }
+
+    function setupDashboard(rows) {
+      dashboardRows = rows;
+      const cityGroups = dashboardGroups(rows, "city");
+      const campusGroups = dashboardGroups(rows, "university");
+      dashboardGroupsByType = { city: cityGroups, university: campusGroups };
+      const years = [...new Set(rows
+        .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.sale_date))
+        .map((row) => Number(row.sale_date.slice(0, 4))))].sort((a, b) => a - b);
+      const bedrooms = [...new Set(rows.map((row) => Number(row.beds)).filter(Number.isInteger))]
+        .sort((a, b) => a - b);
+      const distances = rows.map((row) => Number(row.miles_to_campus));
+      const distanceMaximum = Math.ceil(Math.max(...distances) * 10) / 10;
+      const initial = dashboardStateFromUrl(dashboardGroupsByType, years, bedrooms, distanceMaximum);
+      dashboardCompactLayout = window.innerWidth <= 544;
+      const areaType = document.querySelector("#filter-area-type");
+      areaType.value = initial.areaType;
+      const yearSelect = document.querySelector("#filter-year");
+      addSelectOptions(yearSelect, years.map((year) => ({ value: String(year), label: String(year) })), true);
+      yearSelect.value = initial.year;
+      const bedroomSelect = document.querySelector("#filter-bedrooms");
+      addSelectOptions(bedroomSelect, bedrooms.map((beds) => ({
+        value: String(beds),
+        label: `${beds} ${beds === 1 ? "bedroom" : "bedrooms"}`
+      })), true);
+      bedroomSelect.value = initial.bedrooms;
+
+      document.querySelector("#filter-min-price").value = String(initial.minimumPrice);
+      document.querySelector("#filter-max-price").value = String(initial.maximumPrice);
+      const distanceMinimum = document.querySelector("#distance-min");
+      const distanceMaximumInput = document.querySelector("#distance-max");
+      const minimumSlider = document.querySelector("#distance-min-range");
+      const maximumSlider = document.querySelector("#distance-max-range");
+      [distanceMinimum, minimumSlider].forEach((input) => {
+        input.min = "0";
+        input.max = String(distanceMaximum);
+      });
+      [distanceMaximumInput, maximumSlider].forEach((input) => {
+        input.min = "0";
+        input.max = String(distanceMaximum);
+      });
+      distanceMinimum.value = String(initial.minimumDistance);
+      distanceMaximumInput.value = String(initial.maximumDistance);
+      minimumSlider.value = String(initial.minimumDistance);
+      maximumSlider.value = String(initial.maximumDistance);
+      ["garage", "basement", "fireplace"].forEach((feature) => {
+        document.querySelector(`#filter-${feature}`).value = initial[feature];
+      });
+      setDashboardLocationOptions(dashboardGroupsByType[initial.areaType], initial.location);
+      const comparisonType = ["city", "university"].includes(initial.comparisonType)
+        ? initial.comparisonType
+        : "university";
+      setComparisonOptions(
+        comparisonType,
+        dashboardGroupsByType[comparisonType],
+        initial.comparisonFirst,
+        initial.comparisonSecond
+      );
+
+      areaType.addEventListener("change", () => {
+        setDashboardLocationOptions(dashboardGroupsByType[areaType.value], "all");
+        updateDashboardFromControls();
+      });
+      document.querySelectorAll(
+        "#filter-location, #filter-year, #filter-bedrooms, #filter-min-price, #filter-max-price, #filter-garage, #filter-basement, #filter-fireplace"
+      ).forEach((input) => {
+        input.addEventListener("input", updateDashboardFromControls);
+        input.addEventListener("change", updateDashboardFromControls);
+      });
+      const syncDistance = (source, side) => {
+        const minimum = distanceMinimum.valueAsNumber;
+        const maximum = distanceMaximumInput.valueAsNumber;
+        if (side === "minimum" && source.valueAsNumber > maximum) {
+          distanceMaximumInput.value = source.value;
+          maximumSlider.value = source.value;
+        } else if (side === "maximum" && source.valueAsNumber < minimum) {
+          distanceMinimum.value = source.value;
+          minimumSlider.value = source.value;
+        }
+        if (side === "minimum") {
+          distanceMinimum.value = source.value;
+          minimumSlider.value = source.value;
+        } else {
+          distanceMaximumInput.value = source.value;
+          maximumSlider.value = source.value;
+        }
+        updateDashboardFromControls();
+      };
+      [
+        [distanceMinimum, "minimum"], [minimumSlider, "minimum"],
+        [distanceMaximumInput, "maximum"], [maximumSlider, "maximum"]
+      ].forEach(([input, side]) => input.addEventListener("input", () => syncDistance(input, side)));
+      const compareType = document.querySelector("#compare-type");
+      compareType.addEventListener("change", () => {
+        setComparisonOptions(
+          compareType.value,
+          dashboardGroupsByType[compareType.value],
+          "",
+          ""
+        );
+        updateDashboardFromControls();
+      });
+      document.querySelectorAll("#compare-first, #compare-second")
+        .forEach((select) => select.addEventListener("change", updateDashboardFromControls));
+      window.addEventListener("resize", () => {
+        const compact = window.innerWidth <= 544;
+        if (compact !== dashboardCompactLayout) {
+          dashboardCompactLayout = compact;
+          updateDashboardFromControls();
+        }
+      });
+      updateDashboardFromControls();
+    }
+
+    function numericSortValue(text) {
+      const normalized = text.replace(/[$,%\s,]/g, "").replace(/days?$/i, "");
+      if (normalized !== "" && Number.isFinite(Number(normalized))) {
+        return Number(normalized);
+      }
+      return null;
+    }
+
+    function sortTable(table, columnIndex, direction) {
+      const body = table.tBodies[0];
+      if (!body) {
+        return;
+      }
+      const rows = [...body.rows];
+      rows.sort((a, b) => {
+        const first = a.cells[columnIndex]?.textContent.trim() ?? "";
+        const second = b.cells[columnIndex]?.textContent.trim() ?? "";
+        const firstNumber = numericSortValue(first);
+        const secondNumber = numericSortValue(second);
+        const comparison = firstNumber !== null && secondNumber !== null
+          ? firstNumber - secondNumber
+          : first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" });
+        return comparison * direction;
+      });
+      if (rows.some((row, index) => row !== body.rows[index])) {
+        rows.forEach((row) => body.append(row));
+      }
+    }
+
+    function enableSortableTables() {
+      document.querySelectorAll("table").forEach((table) => {
+        const body = table.tBodies[0];
+        if (!body) {
+          return;
+        }
+        table.querySelectorAll("thead th").forEach((header, columnIndex) => {
+          const label = header.textContent.trim();
+          const button = document.createElement("button");
+          button.className = "sort-button";
+          button.type = "button";
+          button.textContent = label;
+          button.setAttribute("aria-label", `Sort by ${label}`);
+          const indicator = document.createElement("span");
+          indicator.className = "sort-indicator";
+          indicator.setAttribute("aria-hidden", "true");
+          indicator.textContent = "↕";
+          button.append(indicator);
+          header.replaceChildren(button);
+          button.addEventListener("click", () => {
+            const currentColumn = Number(table.dataset.sortColumn);
+            const currentDirection = Number(table.dataset.sortDirection);
+            const direction = currentColumn === columnIndex ? currentDirection * -1 : 1;
+            table.dataset.sortColumn = String(columnIndex);
+            table.dataset.sortDirection = String(direction);
+            table.querySelectorAll("thead th").forEach((cell, index) => {
+              const active = index === columnIndex;
+              cell.setAttribute("aria-sort", active
+                ? direction === 1 ? "ascending" : "descending"
+                : "none");
+              const mark = cell.querySelector(".sort-indicator");
+              if (mark) {
+                mark.textContent = active ? direction === 1 ? "↑" : "↓" : "↕";
+              }
+            });
+            sortTable(table, columnIndex, direction);
+          });
+        });
+        const observer = new MutationObserver(() => {
+          if (table.dataset.sortColumn !== undefined) {
+            sortTable(table, Number(table.dataset.sortColumn), Number(table.dataset.sortDirection));
+          }
+        });
+        observer.observe(body, { childList: true });
+      });
     }
 
     async function render() {
@@ -2303,6 +3437,8 @@
         renderTable(campusStatistics);
         renderCampusTaxBurden(calculateCampusTaxBurden(rows));
         renderDaysOnMarket(calculateDaysOnMarket(rows));
+        setupDashboard(rows);
+        enableSortableTables();
         document.querySelector("#report").hidden = false;
         status.remove();
       } catch (error) {
