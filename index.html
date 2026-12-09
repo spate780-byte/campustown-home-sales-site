@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-town home sale questions</title>
+  <title>College-Town Home Sales Dashboard</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -796,8 +796,30 @@
     td:not(:first-child) { font-variant-numeric: tabular-nums; }
 
     #status {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
       margin: 1.5rem 0;
       color: var(--muted);
+    }
+
+    #status:not(.error)::before {
+      width: 1rem;
+      height: 1rem;
+      flex: 0 0 auto;
+      border: 2px solid var(--line);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      content: "";
+      animation: loading-spin 800ms linear infinite;
+    }
+
+    @keyframes loading-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #status:not(.error)::before { animation: none; }
     }
 
     .error {
@@ -901,7 +923,7 @@
       <p><a class="featured-question-link" href="#q10-title">Jump to Q10: campus distance by budget and bedrooms</a></p>
     </header>
 
-    <p id="status" role="status">Loading sale records…</p>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true">Loading home sales data…</p>
     <div id="report" hidden>
       <section id="dashboard" aria-labelledby="dashboard-title">
         <p class="eyebrow">Explore the data</p>
@@ -1349,6 +1371,8 @@
     const DATA_URL = "data/college_town_home_sales.csv";
     const MINIMUM_PRICE = 10000;
     const MAXIMUM_PRICE = 5000000;
+    const EMPTY_FILTER_MESSAGE =
+      "No sales match your selected filters. Try adjusting or resetting your filters.";
     const MAXIMUM_TAX_RATE = 0.1;
     const YEARS = [2024, 2025];
     const DAYS_PLOT_MAXIMUM = 200;
@@ -1666,7 +1690,7 @@
         .join("; ");
       const answer = document.querySelector("#q9-answer");
       answer.textContent = total === 0
-        ? `No sales with a sale date were recorded in ${city.city}, ${city.state}, in ${year}. Monthly counts: ${monthlyBreakdown}.`
+        ? EMPTY_FILTER_MESSAGE
         : `${city.city}, ${city.state} recorded ${total.toLocaleString("en-US")} sales with a sale date in ${year}. ${peakMonths.join(", ")} had the most${peakMonths.length === 1 ? "" : " (tie)"}, with ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}. Monthly counts: ${monthlyBreakdown}.`;
 
       const chart = document.querySelector("#q9-chart");
@@ -1776,8 +1800,7 @@
       });
 
       if (resultsCount === 0) {
-        answer.textContent =
-          `No sales meet the selected conditions for ${university}.`;
+        answer.textContent = EMPTY_FILTER_MESSAGE;
       } else {
         const medianDistance = median(matchingDistances);
         answer.textContent =
@@ -2022,17 +2045,17 @@
       status.textContent = "";
 
       if (minimumPrice > maximumPrice) {
-        answer.textContent = "No sales match this price range within the site's valid-price scope.";
-        caption.textContent = "No qualifying sales.";
-        document.querySelector("#q8-chart-description").textContent = "No qualifying sales have both listing and contract dates.";
+        answer.textContent = EMPTY_FILTER_MESSAGE;
+        caption.textContent = "No matching sales.";
+        document.querySelector("#q8-chart-description").textContent = EMPTY_FILTER_MESSAGE;
         return;
       }
 
       const statistics = calculateCityDaysOnMarket(rows, minimumPrice, maximumPrice);
       if (statistics.length === 0) {
-        answer.textContent = `No sales from ${currency.format(minimumPrice)} to ${currency.format(maximumPrice)} have both listing and contract dates.`;
-        caption.textContent = "No qualifying sales with both dates.";
-        document.querySelector("#q8-chart-description").textContent = "No qualifying sales have both listing and contract dates.";
+        answer.textContent = EMPTY_FILTER_MESSAGE;
+        caption.textContent = "No matching sales.";
+        document.querySelector("#q8-chart-description").textContent = EMPTY_FILTER_MESSAGE;
         return;
       }
 
@@ -2287,29 +2310,39 @@
         || a.city.localeCompare(b.city)
         || a.state.localeCompare(b.state));
 
-      if (statistics.length === 0) {
-        throw new Error(`No qualifying sales were found for homes with exactly ${selectedBeds} bedrooms.`);
-      }
-
       return statistics;
     }
 
     function renderBedroomReport(rows, selectedBeds) {
       hideChartTooltip();
       const statistics = calculateBedroomCityStatistics(rows, selectedBeds);
+      const answer = document.querySelector("#q7-answer");
+      const chart = document.querySelector("#q7-chart");
+      const results = document.querySelector("#q7-results");
+      chart.replaceChildren();
+      results.replaceChildren();
+      if (statistics.length === 0) {
+        answer.textContent = EMPTY_FILTER_MESSAGE;
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.textContent = EMPTY_FILTER_MESSAGE;
+        row.append(cell);
+        results.append(row);
+        document.querySelector("#q7-caption").textContent = "No matching sales.";
+        document.querySelector("#q7-scale").textContent = EMPTY_FILTER_MESSAGE;
+        return;
+      }
+
       const lowestMedian = statistics[0].median;
       const lowestCities = statistics.filter((entry) => entry.median === lowestMedian);
       const cityNames = lowestCities.map((entry) => `${entry.city}, ${entry.state}`);
       const answerVerb = lowestCities.length === 1
         ? "has the lowest median sale price"
         : "tie for the lowest median sale price";
-      document.querySelector("#q7-answer").textContent =
+      answer.textContent =
         `For homes with exactly ${selectedBeds} bedrooms, ${cityNames.join(", ")} ${answerVerb} at ${currency.format(lowestMedian)}. The chart and table show each city's median and qualifying sale count.`;
 
-      const chart = document.querySelector("#q7-chart");
-      const results = document.querySelector("#q7-results");
-      chart.replaceChildren();
-      results.replaceChildren();
       const maximumMedian = Math.max(...statistics.map((entry) => entry.median));
 
       statistics.forEach((entry) => {
@@ -3087,7 +3120,7 @@
       const viewBoxHeight = compact ? 320 : 360;
       svg.setAttribute("viewBox", `0 0 ${viewBoxWidth} ${viewBoxHeight}`);
       if (rows.length === 0) {
-        description.textContent = "No qualifying sales match the current dashboard filters.";
+        description.textContent = EMPTY_FILTER_MESSAGE;
         const message = appendSvgElement(svg, "text", {
           x: viewBoxWidth / 2, y: viewBoxHeight / 2, "text-anchor": "middle"
         });
@@ -3151,9 +3184,19 @@
           ? JSON.stringify([row.city, row.state])
           : row.university) === group.key).map((row) => Number(row.sale_price));
         return { ...group, median: median(prices), count: prices.length };
-      });
+      }).filter((group) => group.count > 0);
       const results = document.querySelector("#dashboard-results");
       results.replaceChildren();
+      if (grouped.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.textContent = EMPTY_FILTER_MESSAGE;
+        row.append(cell);
+        results.append(row);
+        document.querySelector("#dashboard-table-caption").textContent = "No matching sales.";
+        return;
+      }
       grouped.forEach((group) => {
         const row = document.createElement("tr");
         appendTextCell(row, group.label);
@@ -3260,10 +3303,12 @@
           "Correct the invalid dashboard filters to update this comparison.";
         return;
       }
-      status.textContent = state.minimumPrice > state.maximumPrice || state.minimumDistance > state.maximumDistance
-        ? "Each minimum must be less than or equal to its maximum."
-        : "";
+      const invalidRange = state.minimumPrice > state.maximumPrice
+        || state.minimumDistance > state.maximumDistance;
       const filtered = getDashboardRows(dashboardRows, state);
+      status.textContent = invalidRange
+        ? "Each minimum must be less than or equal to its maximum."
+        : filtered.length === 0 ? EMPTY_FILTER_MESSAGE : "";
       const baseFiltered = getDashboardRows(dashboardRows, state, true);
       const prices = filtered.map((row) => Number(row.sale_price));
       document.querySelector("#dashboard-median").textContent =
