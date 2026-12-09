@@ -108,6 +108,19 @@
       font-size: 1.1rem;
     }
 
+    .featured-question-link {
+      display: inline-block;
+      margin-top: 1rem;
+      color: var(--accent-dark);
+      font-weight: 700;
+      text-underline-offset: 0.2em;
+    }
+
+    .featured-question-link:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
     .rule {
       margin: 1.5rem 0 0;
       padding: 0.9rem 1rem;
@@ -493,6 +506,7 @@
       <p class="eyebrow">College-town home sales</p>
       <h1>What home sales reveal across college towns</h1>
       <p class="intro">Explore price patterns by city and campus across seven questions, calculated from the underlying sales records.</p>
+      <p><a class="featured-question-link" href="#q7-title">Jump to Q7: city medians by exact bedroom count</a></p>
     </header>
 
     <p id="status" role="status">Loading sale records…</p>
