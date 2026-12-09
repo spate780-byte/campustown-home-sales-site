@@ -93,3 +93,33 @@ When finished, commit the changes to a new branch and open a pull request into m
 ````
 - **Agent produced:** Added an independent, data-derived dashboard with city/campus and year/bedroom/price filters, campus-distance sliders and number inputs, unknown-aware property filters, a clickable coordinate map, shareable URL state, location comparisons, and sortable tables. Added the Data and Methods section and phone-sized chart/map layouts; Q1–Q10 calculations and outputs remain independent of dashboard filters.
 - **Checked or changed:** Exercised all ten requested requirements in Playwright against the repository CSV. Verified filter counts and medians against direct row filtering, blank-value counts for all three property attributes, map marker and map-key interactions, URL restoration in a new tab, comparisons, sortable tables, and unchanged Q1–Q10 answers. Checked 1440px desktop, 900px tablet, and 390px phone widths; document width matched the viewport and chart/map containers did not overflow on the phone. Also checked light/dark colors and JavaScript syntax. A file URL cannot load the relative CSV in Chromium, so browser runs injected the same CSV bytes from the repository's public raw-data URL.
+
+## 2026-12-09: Finishing Q1–Q10 chart presentation
+
+- **Asked:**
+````text
+Proceed with the existing implementation plan, but also include the following requirement:
+
+Chart Finish and Visual Consistency: Review and improve every chart across Q1–Q10 to ensure that:
+
+Every chart has a descriptive title and clearly labeled axes with appropriate units.
+
+All numbers are properly formatted, including currency ($410,000), percentages (7.6%), and large numbers with commas.
+
+Axis labels, tick marks, titles, and legends do not overlap, get truncated, or get cut off on desktop, tablet, or mobile.
+
+Tooltips match the website's existing visual style and display properly formatted values.
+
+All charts automatically adapt to light and dark modes, including text, backgrounds, gridlines, legends, and tooltips.
+
+Chart styling, spacing, typography, and colors remain consistent throughout the website.
+
+Charts remain responsive when filters change or the browser is resized.
+
+Preserve the existing website design, graded-answer logic, calculations, and underlying data. Do not introduce unnecessary redesigns.
+
+Add this requirement to the existing implementation plan and acceptance criteria. Test every chart across desktop, tablet, and mobile in both light and dark modes. Fix any visual or formatting issues before committing the changes and opening the PR into main. When you are done, commit the changes and open a pull request into main.
+````
+- **Acceptance criteria added:** Supplement the existing dashboard plan so each Q1–Q10 chart has a descriptive title, unit-labeled axes or scale, correctly formatted values, and accessible formatted tooltips; chart text and marks remain readable and non-overlapping in light/dark themes at desktop, tablet, and mobile widths; narrow SVG charts retain their full labels in touch-scrollable frames without causing page-wide horizontal overflow; Q7–Q10 outputs and tooltips update after filter changes and resizing; graded calculations and source data remain unchanged.
+- **Agent produced:** Added unit-explicit chart axes/scales, consistent light/dark HTML tooltips with keyboard access, formatted chart values, and narrow-screen horizontal scrolling with a mobile hint. Preserved chart types, layouts, calculations, and source data.
+- **Checked or changed:** Exercised all 11 Q1–Q10 chart panels (Q3 has two) at 1440px desktop, 768px tablet, and 390px mobile widths in both themes. Verified titles, axis units, tooltip labels/formatting, zero SVG text overlaps, responsive frame widths, no document overflow on mobile, and dynamic Q7–Q10 redraws under changed inputs. JavaScript parsing and `git diff --check` passed. The browser environment could not resolve the existing Google Fonts request; no site JavaScript errors were observed.
