@@ -184,6 +184,30 @@
       background: var(--surface);
     }
 
+    .chart-tooltip {
+      position: fixed;
+      z-index: 20;
+      max-width: min(20rem, calc(100vw - 1rem));
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 18%);
+      font-size: 0.9rem;
+      line-height: 1.35;
+      pointer-events: none;
+      white-space: pre-line;
+    }
+
+    .chart-tooltip-target { cursor: help; }
+    .chart-tooltip-target:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .chart-scroll-hint { display: none; }
+
     .chart-list {
       min-width: 38rem;
       margin: 0;
@@ -832,8 +856,15 @@
         font-weight: 700;
       }
       .chart-frame {
-        overflow-x: hidden;
+        overflow-x: auto;
         padding: 0.35rem;
+      }
+      .chart-scroll-hint {
+        display: block;
+        margin-top: 0.4rem;
+        color: var(--accent-dark);
+        font-size: 0.75rem;
+        text-align: left;
       }
       .chart-list { min-width: 0; }
       .chart-row {
@@ -841,20 +872,6 @@
         gap: 0.5rem;
       }
       .chart-city { overflow-wrap: anywhere; }
-      .boxplot,
-      .tax-scatter,
-      .change-chart,
-      .monthly-chart,
-      .histogram-chart { min-width: 0; }
-      .boxplot text,
-      .tax-scatter text,
-      .change-chart text,
-      .monthly-chart text,
-      .histogram-chart text { font-size: 30px; }
-      .boxplot-label,
-      .tax-scatter-label,
-      .change-chart-label { display: none; }
-      .tax-scatter-point { r: 14px; }
       th, td {
         padding: 0.45rem 0.35rem;
         overflow-wrap: anywhere;
@@ -1014,7 +1031,7 @@
         <figure aria-labelledby="q1-chart-caption">
           <figcaption id="q1-chart-caption">Median sale price by city</figcaption>
           <div class="chart-frame">
-            <ol id="median-chart" class="chart-list"></ol>
+            <ol id="median-chart" class="chart-list" aria-label="Median sale price by city" aria-describedby="median-scale"></ol>
           </div>
           <p id="median-scale" class="chart-scale"></p>
         </figure>
@@ -1045,7 +1062,7 @@
             <span class="legend-item"><span class="legend-swatch median-swatch" aria-hidden="true"></span>Median</span>
           </div>
           <div class="chart-frame">
-            <ol id="mean-chart" class="chart-list"></ol>
+            <ol id="mean-chart" class="chart-list" aria-label="Mean and median sale price by city" aria-describedby="mean-scale"></ol>
           </div>
           <p id="mean-scale" class="chart-scale"></p>
         </figure>
@@ -1076,12 +1093,12 @@
             <div class="rank-panel" aria-labelledby="all-title">
               <h3 id="all-title">All sale prices</h3>
               <p id="all-count"></p>
-              <ol id="all-chart" class="chart-list"></ol>
+              <ol id="all-chart" class="chart-list" aria-label="Mean sale price by city, all prices" aria-describedby="chart-scale"></ol>
             </div>
             <div class="rank-panel" aria-labelledby="valid-title">
               <h3 id="valid-title">Valid prices only</h3>
               <p id="valid-count"></p>
-              <ol id="valid-chart" class="chart-list"></ol>
+              <ol id="valid-chart" class="chart-list" aria-label="Mean sale price by city, valid prices only" aria-describedby="chart-scale"></ol>
             </div>
           </div>
           <p id="chart-scale" class="chart-scale"></p>
@@ -1104,6 +1121,7 @@
           <div class="chart-frame">
             <svg id="change-chart" class="change-chart" role="img" aria-labelledby="change-chart-caption change-chart-description"></svg>
           </div>
+          <p class="chart-scroll-hint">Swipe horizontally inside the chart to see its complete scale.</p>
           <p id="change-chart-description" class="chart-scale"></p>
         </figure>
         <div class="table-wrap">
@@ -1134,6 +1152,7 @@
           <div class="chart-frame">
             <svg id="days-chart" class="boxplot" role="img" aria-labelledby="days-chart-caption days-chart-description"></svg>
           </div>
+          <p class="chart-scroll-hint">Swipe horizontally inside the chart to see its complete scale.</p>
           <p id="days-chart-description" class="chart-scale"></p>
         </figure>
         <div class="table-wrap">
@@ -1161,6 +1180,7 @@
           <div class="chart-frame">
             <svg id="tax-chart" class="tax-scatter" role="img" aria-labelledby="tax-chart-caption tax-chart-description"></svg>
           </div>
+          <p class="chart-scroll-hint">Swipe horizontally inside the chart to see its complete scale.</p>
           <p id="tax-chart-description" class="chart-scale"></p>
         </figure>
         <div class="table-wrap">
@@ -1192,7 +1212,7 @@
         <figure aria-labelledby="q7-chart-caption">
           <figcaption id="q7-chart-caption">Median sale price by city for the selected bedroom count</figcaption>
           <div class="chart-frame">
-            <ol id="q7-chart" class="chart-list" aria-label="City median sale prices, ordered from lowest to highest"></ol>
+            <ol id="q7-chart" class="chart-list" aria-label="City median sale prices, ordered from lowest to highest" aria-describedby="q7-scale"></ol>
           </div>
           <p id="q7-scale" class="chart-scale"></p>
         </figure>
@@ -1228,6 +1248,7 @@
           <div class="chart-frame">
             <svg id="q8-chart" class="boxplot" role="img" aria-labelledby="q8-chart-caption q8-chart-description"></svg>
           </div>
+          <p class="chart-scroll-hint">Swipe horizontally inside the chart to see its complete scale.</p>
           <p id="q8-chart-description" class="chart-scale"></p>
         </figure>
         <div class="table-wrap">
@@ -1261,6 +1282,7 @@
           <div class="chart-frame">
             <svg id="q9-chart" class="monthly-chart" role="img" aria-labelledby="q9-chart-caption q9-chart-description"></svg>
           </div>
+          <p class="chart-scroll-hint">Swipe horizontally inside the chart to see its complete scale.</p>
           <p id="q9-chart-description" class="chart-scale"></p>
         </figure>
         <div class="table-wrap">
@@ -1295,6 +1317,7 @@
           <div class="chart-frame">
             <svg id="q10-chart" class="histogram-chart" role="img" aria-labelledby="q10-chart-caption q10-chart-description"></svg>
           </div>
+          <p class="chart-scroll-hint">Swipe horizontally inside the chart to see its complete scale.</p>
           <p id="q10-chart-description" class="chart-scale"></p>
         </figure>
         <p class="rule"><strong>Price rule:</strong> The entered maximum budget is inclusive. This report follows the site's valid-price scope: sales below $10,000 or above $5,000,000 are never included, even if the entered budget extends beyond those limits. The selected minimum bedroom count is inclusive. The median and histogram include matching sales for the selected campus area.</p>
@@ -1319,6 +1342,8 @@
       <p>Source: <a href="docs/data_description_sheet.md">College-town home sales dataset, version 1.0 (2026)</a>. All values, ranks, medians and percent changes are calculated in the browser from <code>data/college_town_home_sales.csv</code>.</p>
     </footer>
   </main>
+
+  <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
   <script>
     const DATA_URL = "data/college_town_home_sales.csv";
@@ -1478,6 +1503,88 @@
       return element;
     }
 
+    function formatDays(value) {
+      return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${value === 1 ? "day" : "days"}`;
+    }
+
+    const chartTooltip = document.querySelector("#chart-tooltip");
+    let activeChartTooltipTarget;
+
+    function showChartTooltip(target, clientX, clientY) {
+      const text = target.getAttribute("data-tooltip");
+      if (!text) {
+        return;
+      }
+      if (activeChartTooltipTarget && activeChartTooltipTarget !== target) {
+        activeChartTooltipTarget.removeAttribute("aria-describedby");
+      }
+      activeChartTooltipTarget = target;
+      chartTooltip.textContent = text;
+      chartTooltip.hidden = false;
+      target.setAttribute("aria-describedby", "chart-tooltip");
+      const tooltipRect = chartTooltip.getBoundingClientRect();
+      const left = Math.max(8, Math.min(clientX + 14, window.innerWidth - tooltipRect.width - 8));
+      const top = clientY + tooltipRect.height + 16 > window.innerHeight
+        ? clientY - tooltipRect.height - 14
+        : clientY + 14;
+      chartTooltip.style.left = `${left}px`;
+      chartTooltip.style.top = `${Math.max(8, top)}px`;
+    }
+
+    function hideChartTooltip(target) {
+      if (target && activeChartTooltipTarget !== target) {
+        return;
+      }
+      activeChartTooltipTarget?.removeAttribute("aria-describedby");
+      activeChartTooltipTarget = undefined;
+      chartTooltip.hidden = true;
+    }
+
+    document.addEventListener("pointerover", (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest("[data-tooltip]")
+        : null;
+      if (target) {
+        showChartTooltip(target, event.clientX, event.clientY);
+      }
+    });
+    document.addEventListener("pointermove", (event) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY)
+        ?.closest("[data-tooltip]");
+      if (target) {
+        showChartTooltip(target, event.clientX, event.clientY);
+      } else {
+        hideChartTooltip();
+      }
+    });
+    document.addEventListener("pointerout", (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest("[data-tooltip]")
+        : null;
+      if (target && !target.contains(event.relatedTarget)) {
+        hideChartTooltip(target);
+      }
+    });
+    document.addEventListener("focusin", (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest("[data-tooltip]")
+        : null;
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        showChartTooltip(target, rect.left + rect.width / 2, rect.top);
+      }
+    });
+    document.addEventListener("focusout", (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest("[data-tooltip]")
+        : null;
+      if (target && !target.contains(event.relatedTarget)) {
+        hideChartTooltip(target);
+      }
+    });
+    window.addEventListener("scroll", () => hideChartTooltip(), true);
+    window.addEventListener("resize", () => hideChartTooltip());
+
     function calculateMonthlySales(rows) {
       const cities = new Map();
       const years = new Map();
@@ -1543,6 +1650,7 @@
     }
 
     function renderMonthlySalesReport(monthlySales, cityKey, year) {
+      hideChartTooltip();
       const counts = monthlySales.monthlyByCity.get(cityKey)?.get(year)
         ?? Array(MONTH_NAMES.length).fill(0);
       const city = monthlySales.cities.find((entry) => entry.key === cityKey);
@@ -1572,7 +1680,7 @@
       const yMaximum = Math.max(1, tickStep * 5);
       const x = (index) => left + (index / (MONTH_NAMES.length - 1)) * (right - left);
       const y = (count) => bottom - (count / yMaximum) * (bottom - top);
-      chart.setAttribute("viewBox", "0 0 1000 420");
+      chart.setAttribute("viewBox", "0 0 1000 450");
       chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
       chart.replaceChildren();
 
@@ -1591,28 +1699,34 @@
       appendSvgElement(chart, "polyline", { points, class: "monthly-line" });
       counts.forEach((count, index) => {
         const point = appendSvgElement(chart, "circle", {
-          cx: x(index), cy: y(count), r: 5, class: "monthly-point"
+          cx: x(index), cy: y(count), r: 5, class: "monthly-point chart-tooltip-target",
+          tabindex: "0",
+          role: "img",
+          "aria-label": `${MONTH_NAMES[index]}: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`,
+          "data-tooltip": `${MONTH_NAMES[index]}: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`
         });
-        const title = appendSvgElement(point, "title");
-        title.textContent = `${MONTH_NAMES[index]}: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`;
-        const compact = window.innerWidth <= 544;
-        const label = appendSvgElement(chart, "text", {
+        appendSvgElement(chart, "text", {
           x: x(index), y: 398, "text-anchor": "middle",
-          class: "monthly-month-label",
-          display: compact && index % 3 !== 0 && index !== MONTH_NAMES.length - 1 ? "none" : "inline"
-        });
-        label.textContent = MONTH_NAMES[index];
+          class: "monthly-month-label"
+        }).textContent = MONTH_NAMES[index];
 
         const row = document.createElement("tr");
         appendTextCell(row, MONTH_NAMES[index]);
         appendTextCell(row, count.toLocaleString("en-US"));
         results.append(row);
       });
+      appendSvgElement(chart, "text", {
+        x: (left + right) / 2, y: 438, "text-anchor": "middle"
+      }).textContent = "Month";
+      appendSvgElement(chart, "text", {
+        x: 18, y: (top + bottom) / 2, "text-anchor": "middle",
+        transform: `rotate(-90 18 ${(top + bottom) / 2})`
+      }).textContent = "Sales (count)";
 
       document.querySelector("#q9-caption").textContent =
         `${city.city}, ${city.state} · ${year} · ${total.toLocaleString("en-US")} sales with a sale date`;
       document.querySelector("#q9-chart-description").textContent =
-        `Monthly counts for ${city.city}, ${city.state}, ${year}. The line shows all 12 months; the highest count is ${maximum.toLocaleString("en-US")} in ${peakMonths.join(", ")}.`;
+        `Horizontal axis: month. Vertical axis: sales (count). Monthly counts for ${city.city}, ${city.state}, ${year}. The line shows all 12 months; the highest count is ${maximum.toLocaleString("en-US")} in ${peakMonths.join(", ")}.`;
     }
 
     function calculateCampusSalesCounts(rows) {
@@ -1630,6 +1744,7 @@
     }
 
     function renderCampusDistanceHistogram(rows, university, budget, minimumBedrooms) {
+      hideChartTooltip();
       const matchingDistances = [];
       rows.forEach((row) => {
         if (row.university !== university) {
@@ -1679,7 +1794,7 @@
       const bandWidth = (right - left) / binCount;
       const x = (index) => left + index * bandWidth;
       const y = (count) => bottom - (count / yMaximum) * (bottom - top);
-      chart.setAttribute("viewBox", "0 0 1000 420");
+      chart.setAttribute("viewBox", "0 0 1000 450");
       chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
       chart.replaceChildren();
 
@@ -1701,24 +1816,30 @@
           y: y(count),
           width: barWidth,
           height: Math.max(0, bottom - y(count)),
-          class: "histogram-bar"
+          class: "histogram-bar chart-tooltip-target",
+          tabindex: "0",
+          role: "img",
+          "aria-label": `${index} to under ${index + 1} miles: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`,
+          "data-tooltip": `${index} to under ${index + 1} miles: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`
         });
-        const title = appendSvgElement(bar, "title");
-        title.textContent = `${index} to under ${index + 1} miles: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`;
-        if (window.innerWidth > 544 || index % 2 === 0 || index === binCount - 1) {
-          const label = appendSvgElement(chart, "text", {
-            x: x(index) + bandWidth / 2,
-            y: 378,
-            "text-anchor": "middle",
-            class: "histogram-bin-label"
-          });
-          label.textContent = `${index}–${index + 1}`;
-        }
+        appendSvgElement(chart, "text", {
+          x: x(index) + bandWidth / 2,
+          y: 378,
+          "text-anchor": "middle",
+          class: "histogram-bin-label"
+        }).textContent = `${index}–${index + 1}`;
       });
+      appendSvgElement(chart, "text", {
+        x: (left + right) / 2, y: 412, "text-anchor": "middle"
+      }).textContent = "Distance to campus (miles)";
+      appendSvgElement(chart, "text", {
+        x: 18, y: (top + bottom) / 2, "text-anchor": "middle",
+        transform: `rotate(-90 18 ${(top + bottom) / 2})`
+      }).textContent = "Sales (count)";
 
       description.textContent = resultsCount === 0
-        ? `No matching sales. The histogram uses one-mile bins from 0 to under ${binCount} miles.`
-        : `The histogram uses one-mile bins from 0 to under ${binCount} miles. Maximum bin count: ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}.`;
+        ? `Horizontal axis: distance to campus (miles) in one-mile bins. Vertical axis: matching sales (count). No matching sales; the histogram covers 0 to under ${binCount} miles.`
+        : `Horizontal axis: distance to campus (miles) in one-mile bins. Vertical axis: matching sales (count). The histogram covers 0 to under ${binCount} miles. Maximum bin count: ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}.`;
     }
 
     function renderDaysOnMarket(statistics) {
@@ -1740,7 +1861,7 @@
       const top = 22;
       const rowHeight = 42;
       const axisY = top + statistics.length * rowHeight;
-      const chartHeight = axisY + 36;
+      const chartHeight = axisY + 62;
       chart.setAttribute("viewBox", `0 0 1000 ${chartHeight}`);
       chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
       chart.replaceChildren();
@@ -1799,6 +1920,16 @@
           const note = appendSvgElement(chart, "text", { x: right + 8, y: y + 4 });
           note.textContent = `+${beyondAxis} >200`;
         }
+        const tooltip = `${entry.university}\nMedian: ${formatDays(entry.median)}\nMiddle 50%: ${formatDays(entry.q1)}–${formatDays(entry.q3)}\nWhiskers: ${formatDays(entry.lowerWhisker)}–${formatDays(entry.upperWhisker)}\nSales: ${entry.count.toLocaleString("en-US")}\nOutliers: ${entry.outliers.length.toLocaleString("en-US")}`;
+        appendSvgElement(chart, "rect", {
+          x: left, y: y - 14, width: right - left, height: 28,
+          fill: "transparent", "pointer-events": "all",
+          class: "chart-tooltip-target",
+          tabindex: "0",
+          role: "img",
+          "aria-label": tooltip.replaceAll("\n", ", "),
+          "data-tooltip": tooltip
+        });
 
         const row = document.createElement("tr");
         appendTextCell(row, entry.university);
@@ -1810,7 +1941,10 @@
       document.querySelector("#days-caption").textContent =
         `${statistics.length} campus areas · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} sales with both dates`;
       document.querySelector("#days-chart-description").textContent =
-        `Horizontal axis shows days from 0 to ${DAYS_PLOT_MAXIMUM}. Campus areas are ordered from lowest to highest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
+        `Horizontal axis: days on market (days), from 0 to ${DAYS_PLOT_MAXIMUM}. Vertical axis: campus area, ordered from lowest to highest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
+      appendSvgElement(chart, "text", {
+        x: (left + right) / 2, y: axisY + 50, "text-anchor": "middle"
+      }).textContent = "Days on market (days)";
     }
 
     function calculateCityDaysOnMarket(rows, minimumPrice, maximumPrice) {
@@ -1875,6 +2009,7 @@
     }
 
     function renderCityDaysOnMarket(rows, enteredMinimum, enteredMaximum) {
+      hideChartTooltip();
       const minimumPrice = Math.max(MINIMUM_PRICE, enteredMinimum);
       const maximumPrice = Math.min(MAXIMUM_PRICE, enteredMaximum);
       const answer = document.querySelector("#q8-answer");
@@ -1912,7 +2047,7 @@
       const top = 22;
       const rowHeight = 42;
       const axisY = top + statistics.length * rowHeight;
-      chart.setAttribute("viewBox", `0 0 1000 ${axisY + 36}`);
+      chart.setAttribute("viewBox", `0 0 1000 ${axisY + 62}`);
       chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
       const x = (days) => left + (Math.min(days, DAYS_PLOT_MAXIMUM) / DAYS_PLOT_MAXIMUM) * (right - left);
       for (let tick = 0; tick <= DAYS_PLOT_MAXIMUM; tick += 25) {
@@ -1966,6 +2101,16 @@
           const note = appendSvgElement(chart, "text", { x: right + 8, y: y + 4 });
           note.textContent = `+${beyondAxis} >200`;
         }
+        const tooltip = `${entry.city}, ${entry.state}\nMedian: ${formatDays(entry.median)}\nMiddle 50%: ${formatDays(entry.q1)}–${formatDays(entry.q3)}\nWhiskers: ${formatDays(entry.lowerWhisker)}–${formatDays(entry.upperWhisker)}\nSales: ${entry.count.toLocaleString("en-US")}\nOutliers: ${entry.outliers.length.toLocaleString("en-US")}`;
+        appendSvgElement(chart, "rect", {
+          x: left, y: y - 14, width: right - left, height: 28,
+          fill: "transparent", "pointer-events": "all",
+          class: "chart-tooltip-target",
+          tabindex: "0",
+          role: "img",
+          "aria-label": tooltip.replaceAll("\n", ", "),
+          "data-tooltip": tooltip
+        });
 
         const row = document.createElement("tr");
         appendTextCell(row, `${entry.city}, ${entry.state}`);
@@ -1977,10 +2122,14 @@
       caption.textContent =
         `${statistics.length} cities · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} sales with both dates`;
       document.querySelector("#q8-chart-description").textContent =
-        `Horizontal axis shows days from 0 to ${DAYS_PLOT_MAXIMUM}. Cities are ordered from shortest to longest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
+        `Horizontal axis: days on market (days), from 0 to ${DAYS_PLOT_MAXIMUM}. Vertical axis: city, ordered from shortest to longest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
+      appendSvgElement(chart, "text", {
+        x: (left + right) / 2, y: axisY + 50, "text-anchor": "middle"
+      }).textContent = "Days on market (days)";
     }
 
     function updateCityDaysReport(rows) {
+      hideChartTooltip();
       const minimumInput = document.querySelector("#q8-min-price");
       const maximumInput = document.querySelector("#q8-max-price");
       const answer = document.querySelector("#q8-answer");
@@ -2062,6 +2211,7 @@
     function renderCityChartRow(list, city, values, maximum, highlighted = false) {
       const item = document.createElement("li");
       item.className = `chart-row${highlighted ? " is-highest" : ""}`;
+      item.setAttribute("aria-label", city);
 
       const label = document.createElement("span");
       label.className = "chart-city";
@@ -2070,10 +2220,15 @@
 
       const bars = document.createElement("span");
       bars.className = "chart-bars";
-      values.forEach(({ value, className }) => {
+      values.forEach(({ value, className, label: measureLabel }) => {
         const track = document.createElement("span");
-        track.className = "bar-track";
-        track.setAttribute("aria-hidden", "true");
+        track.className = "bar-track chart-tooltip-target";
+        const measure = measureLabel ?? (className === "mean-bar" ? "Mean sale price" : "Median sale price");
+        const tooltip = `${city} · ${measure}: ${currency.format(value)}`;
+        track.setAttribute("data-tooltip", tooltip);
+        track.setAttribute("aria-label", tooltip);
+        track.setAttribute("role", "img");
+        track.tabIndex = 0;
         const bar = document.createElement("span");
         bar.className = `bar ${className}`;
         bar.style.setProperty("--bar-width", `${(value / maximum) * 100}%`);
@@ -2140,6 +2295,7 @@
     }
 
     function renderBedroomReport(rows, selectedBeds) {
+      hideChartTooltip();
       const statistics = calculateBedroomCityStatistics(rows, selectedBeds);
       const lowestMedian = statistics[0].median;
       const lowestCities = statistics.filter((entry) => entry.median === lowestMedian);
@@ -2169,8 +2325,12 @@
         const measure = document.createElement("span");
         measure.className = "chart-measure";
         const track = document.createElement("span");
-        track.className = "bar-track";
-        track.setAttribute("aria-hidden", "true");
+        track.className = "bar-track chart-tooltip-target";
+        const tooltip = `${city} · Median sale price: ${currency.format(entry.median)} · ${entry.count.toLocaleString("en-US")} ${entry.count === 1 ? "sale" : "sales"}`;
+        track.setAttribute("data-tooltip", tooltip);
+        track.setAttribute("aria-label", tooltip);
+        track.setAttribute("role", "img");
+        track.tabIndex = 0;
         const bar = document.createElement("span");
         bar.className = "bar median-bar";
         bar.style.setProperty("--bar-width", `${(entry.median / maximumMedian) * 100}%`);
@@ -2193,7 +2353,7 @@
       document.querySelector("#q7-caption").textContent =
         `${statistics.length} cities · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} qualifying sales with exactly ${selectedBeds} bedrooms`;
       document.querySelector("#q7-scale").textContent =
-        `Bars share one scale; the longest represents ${currency.format(maximumMedian)}. Cities are ordered from lowest to highest median sale price.`;
+        `Horizontal scale: median sale price (USD). Bars use one scale; the longest represents ${currency.format(maximumMedian)}. Cities are ordered from lowest to highest median sale price. Hover or focus a bar for its formatted value.`;
     }
 
     function rankCities(statistics, meanKey) {
@@ -2227,8 +2387,12 @@
       const measure = document.createElement("span");
       measure.className = "chart-measure";
       const track = document.createElement("span");
-      track.className = "bar-track";
-      track.setAttribute("aria-hidden", "true");
+      track.className = "bar-track chart-tooltip-target";
+      const tooltip = `Rank ${entry.rank}: ${entry.city}, ${entry.state} · Mean sale price: ${currency.format(entry.mean)}`;
+      track.setAttribute("data-tooltip", tooltip);
+      track.setAttribute("aria-label", tooltip);
+      track.setAttribute("role", "img");
+      track.tabIndex = 0;
       const bar = document.createElement("span");
       bar.className = "bar rank-bar";
       bar.style.setProperty("--bar-width", `${(entry.mean / maximum) * 100}%`);
@@ -2298,9 +2462,9 @@
       document.querySelector("#mean-caption").textContent =
         `${meanResults.length} cities · ${rowCount.toLocaleString("en-US")} sales, with no price exclusions`;
       document.querySelector("#median-scale").textContent =
-        `Bars are scaled to the highest city median: ${currency.format(maxMedian)}.`;
+        `Horizontal scale: median sale price (USD). Bars use one scale; the longest represents ${currency.format(maxMedian)}. Hover or focus a bar for its formatted value.`;
       document.querySelector("#mean-scale").textContent =
-        `Both bars use the same scale, with the highest city mean at ${currency.format(maxMean)}.`;
+        `Horizontal scale: sale price (USD). Mean and median bars share one scale, with the highest city mean at ${currency.format(maxMean)}. Hover or focus a bar for its formatted value.`;
 
       const allRanked = rankCities(statistics, "allMean");
       const validRanked = rankCities(statistics, "validMean");
@@ -2344,7 +2508,7 @@
       document.querySelector("#valid-count").textContent =
         `${statistics.reduce((sum, entry) => sum + entry.validCount, 0).toLocaleString("en-US")} qualifying sales`;
       document.querySelector("#chart-scale").textContent =
-        `Bars in both charts share one scale; the longest represents ${currency.format(maximumMean)}. Tied means share a rank; alphabetical order breaks visual ties.`;
+        `Horizontal scale: mean sale price (USD). Both charts share one scale; the longest represents ${currency.format(maximumMean)}. Tied means share a rank; alphabetical order breaks visual ties. Hover or focus a bar for its formatted value.`;
     }
 
     function appendTextCell(row, value) {
@@ -2462,7 +2626,7 @@
       const top = 22;
       const rowHeight = 40;
       const axisY = top + statistics.length * rowHeight;
-      const chartHeight = axisY + 56;
+      const chartHeight = axisY + 62;
       const maximumPercent = Math.ceil(
         Math.max(...statistics.map((entry) => entry.burden * 100)) * 4
       ) / 4;
@@ -2490,11 +2654,14 @@
         });
         label.textContent = entry.university;
 
-        const point = appendSvgElement(chart, "circle", {
-          cx: x(entry.burden * 100), cy: y, r: 6, class: "tax-scatter-point"
+        appendSvgElement(chart, "circle", {
+          cx: x(entry.burden * 100), cy: y, r: 6,
+          class: "tax-scatter-point chart-tooltip-target",
+          tabindex: "0",
+          role: "img",
+          "aria-label": `${entry.university}: tax burden ${taxPercent.format(entry.burden)}`,
+          "data-tooltip": `${entry.university}\nTax burden: ${taxPercent.format(entry.burden)}`
         });
-        const tooltip = appendSvgElement(point, "title");
-        tooltip.textContent = `${entry.university}: ${taxPercent.format(entry.burden)}`;
       });
 
       const axisLabel = appendSvgElement(chart, "text", {
@@ -2502,7 +2669,7 @@
       });
       axisLabel.textContent = "Tax burden (% of total sale price)";
       document.querySelector("#tax-chart-description").textContent =
-        "Each point shows one campus area's total annual property tax divided by its total sale price, using qualifying sales only.";
+        "Horizontal axis: annual property tax as a percent of total sale price. Vertical axis: campus area. Each point uses totals from qualifying sales only.";
     }
 
     function renderCampusTaxBurden(statistics) {
@@ -2546,7 +2713,7 @@
       const top = 22;
       const rowHeight = 40;
       const axisY = top + ordered.length * rowHeight;
-      const chartHeight = axisY + 48;
+      const chartHeight = axisY + 62;
       const x = (value) => left + ((value + axisLimit) / (axisLimit * 2)) * (right - left);
       chart.setAttribute("viewBox", `0 0 1000 ${chartHeight}`);
       chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
@@ -2580,19 +2747,24 @@
         label.textContent = entry.university;
 
         const change = entry.change * 100;
-        const bar = appendSvgElement(chart, "rect", {
+        appendSvgElement(chart, "rect", {
           x: Math.min(x(0), x(change)),
           y: y - 7,
           width: Math.max(1, Math.abs(x(change) - x(0))),
           height: 14,
-          class: change < 0 ? "change-chart-bar-negative" : "change-chart-bar-positive"
+          class: `${change < 0 ? "change-chart-bar-negative" : "change-chart-bar-positive"} chart-tooltip-target`,
+          tabindex: "0",
+          role: "img",
+          "aria-label": `${entry.university}: ${percent.format(entry.change)}`,
+          "data-tooltip": `${entry.university}: ${percent.format(entry.change)}`
         });
-        const title = appendSvgElement(bar, "title");
-        title.textContent = `${entry.university}: ${percent.format(entry.change)}`;
       });
 
+      appendSvgElement(chart, "text", {
+        x: (left + right) / 2, y: axisY + 50, "text-anchor": "middle"
+      }).textContent = "Change in median sale price (%)";
       document.querySelector("#change-chart-description").textContent =
-        "Each bar shows the percentage change in median sale price from 2024 to 2025. Increases extend right of zero; decreases extend left. Exact percentages are listed in the table.";
+        "Horizontal axis: change in median sale price (%), 2024 to 2025. Vertical axis: campus area. Increases extend right of zero; decreases extend left. Exact percentages are listed in the table.";
     }
 
     function renderSummary(statistics) {
