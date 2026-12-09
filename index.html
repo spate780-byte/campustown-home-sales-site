@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-town home sale price questions</title>
+  <title>College-town home sale questions</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -217,6 +217,46 @@
       text-align: right;
     }
 
+    .boxplot {
+      display: block;
+      width: 100%;
+      min-width: 58rem;
+      height: auto;
+    }
+
+    .boxplot text {
+      fill: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .boxplot-grid {
+      stroke: var(--line);
+      stroke-dasharray: 2 4;
+    }
+
+    .boxplot-whisker, .boxplot-cap {
+      stroke: var(--accent-dark);
+      stroke-width: 1.5;
+    }
+
+    .boxplot-box {
+      fill: var(--accent);
+      fill-opacity: 0.3;
+      stroke: var(--accent);
+      stroke-width: 1.5;
+    }
+
+    .boxplot-median {
+      stroke: var(--accent-dark);
+      stroke-width: 2.5;
+    }
+
+    .boxplot-outlier {
+      fill: var(--mean);
+      fill-opacity: 0.55;
+    }
+
     .rank-changes {
       margin: 0;
       padding-left: 1.25rem;
@@ -410,7 +450,7 @@
     <header>
       <p class="eyebrow">College-town home sales</p>
       <h1>What home sales reveal across college towns</h1>
-      <p class="intro">Explore price patterns by city and campus across four questions, calculated from the underlying sales records.</p>
+      <p class="intro">Explore price patterns by city and campus across five questions, calculated from the underlying sales records.</p>
     </header>
 
     <p id="status" role="status">Loading sale records…</p>
@@ -526,10 +566,37 @@
         </div>
         <p class="rule"><strong>Price rule:</strong> A valid sale price is from $10,000 to $5,000,000, inclusive. The median for each campus area and year uses only valid prices. Campus area is the dataset's <code>university</code> field; year is taken from <code>sale_date</code>.</p>
       </section>
+
+      <section aria-labelledby="days-title">
+        <p class="eyebrow">Q5 · Campus areas · Listed sales only</p>
+        <h2 id="days-title">How long do homes take to go under contract?</h2>
+        <p id="days-answer" class="answer"></p>
+        <figure aria-labelledby="days-chart-caption">
+          <figcaption id="days-chart-caption">Days on market by campus area</figcaption>
+          <div class="chart-frame">
+            <svg id="days-chart" class="boxplot" role="img" aria-labelledby="days-chart-caption days-chart-description"></svg>
+          </div>
+          <p id="days-chart-description" class="chart-scale"></p>
+        </figure>
+        <div class="table-wrap">
+          <table>
+            <caption id="days-caption"></caption>
+            <thead>
+              <tr>
+                <th scope="col">Campus area</th>
+                <th scope="col">Median days on market</th>
+                <th scope="col">Sales with both dates</th>
+              </tr>
+            </thead>
+            <tbody id="days-results"></tbody>
+          </table>
+        </div>
+        <p class="rule"><strong>Definition:</strong> Days on market is the number of days from <code>list_date</code> to <code>contract_date</code>. Sales missing either date are excluded, not treated as zero. Boxes span the first to third quartile; whiskers extend to the most extreme values within 1.5 × the interquartile range. Circles show outliers. The plotted axis ends at 200 days; any outliers beyond it are counted at the right edge.</p>
+      </section>
     </div>
 
     <footer>
-      <p>Source: <a href="docs/data_description_sheet.md">College-town home sales dataset, version 1.0 (2026)</a>. All values, ranks and percent changes are calculated in the browser from <code>data/college_town_home_sales.csv</code>.</p>
+      <p>Source: <a href="docs/data_description_sheet.md">College-town home sales dataset, version 1.0 (2026)</a>. All values, ranks, medians and percent changes are calculated in the browser from <code>data/college_town_home_sales.csv</code>.</p>
     </footer>
   </main>
 
@@ -538,6 +605,7 @@
     const MINIMUM_PRICE = 10000;
     const MAXIMUM_PRICE = 5000000;
     const YEARS = [2024, 2025];
+    const DAYS_PLOT_MAXIMUM = 200;
     const currency = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -608,6 +676,161 @@
       return sorted.length % 2
         ? sorted[middle]
         : (sorted[middle - 1] + sorted[middle]) / 2;
+    }
+
+    function calculateDaysOnMarket(rows) {
+      const campuses = new Map();
+      rows.forEach((row) => {
+        if (!row.university) {
+          throw new Error("A sale record has a missing campus area.");
+        }
+        if (!row.list_date || !row.contract_date) {
+          return;
+        }
+
+        const listed = Date.parse(`${row.list_date}T00:00:00Z`);
+        const contracted = Date.parse(`${row.contract_date}T00:00:00Z`);
+        if (!Number.isFinite(listed) || !Number.isFinite(contracted)) {
+          throw new Error(`A sale record has an invalid listing or contract date for ${row.university}.`);
+        }
+        const days = (contracted - listed) / 86400000;
+        if (days < 0) {
+          throw new Error(`A sale record has a contract date before its listing date for ${row.university}.`);
+        }
+        if (!campuses.has(row.university)) {
+          campuses.set(row.university, []);
+        }
+        campuses.get(row.university).push(days);
+      });
+
+      const statistics = [...campuses.entries()].map(([university, values]) => {
+        const sorted = [...values].sort((a, b) => a - b);
+        const middle = Math.floor(sorted.length / 2);
+        const lower = sorted.slice(0, middle);
+        const upper = sorted.slice((sorted.length + 1) / 2);
+        const q1 = median(lower);
+        const q3 = median(upper);
+        const interquartileRange = q3 - q1;
+        const lowerFence = q1 - 1.5 * interquartileRange;
+        const upperFence = q3 + 1.5 * interquartileRange;
+        const inliers = sorted.filter((value) => value >= lowerFence && value <= upperFence);
+        return {
+          university,
+          count: sorted.length,
+          median: median(sorted),
+          q1,
+          q3,
+          lowerWhisker: inliers[0],
+          upperWhisker: inliers[inliers.length - 1],
+          outliers: sorted.filter((value) => value < lowerFence || value > upperFence)
+        };
+      });
+
+      if (statistics.length === 0) {
+        throw new Error("No sales with both listing and contract dates were found.");
+      }
+
+      return statistics.sort((a, b) =>
+        a.median - b.median || a.university.localeCompare(b.university));
+    }
+
+    function appendSvgElement(svg, name, attributes = {}) {
+      const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+      svg.append(element);
+      return element;
+    }
+
+    function renderDaysOnMarket(statistics) {
+      const chart = document.querySelector("#days-chart");
+      const body = document.querySelector("#days-results");
+      const slowest = statistics[statistics.length - 1];
+      const fastest = statistics[0];
+      const fastestAreas = statistics
+        .filter((entry) => entry.median === fastest.median)
+        .map((entry) => entry.university);
+      const slowestAreas = statistics
+        .filter((entry) => entry.median === slowest.median)
+        .map((entry) => entry.university);
+      document.querySelector("#days-answer").textContent =
+        `Slowest: ${slowestAreas.join(", ")} (${slowest.median}-day median). Fastest${fastestAreas.length > 1 ? " (tie)" : ""}: ${fastestAreas.join(", ")} (${fastest.median}-day median).`;
+
+      const left = 340;
+      const right = 920;
+      const top = 22;
+      const rowHeight = 42;
+      const axisY = top + statistics.length * rowHeight;
+      const chartHeight = axisY + 36;
+      chart.setAttribute("viewBox", `0 0 1000 ${chartHeight}`);
+      chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
+      chart.replaceChildren();
+
+      const x = (days) => left + (Math.min(days, DAYS_PLOT_MAXIMUM) / DAYS_PLOT_MAXIMUM) * (right - left);
+      for (let tick = 0; tick <= DAYS_PLOT_MAXIMUM; tick += 25) {
+        const tickX = x(tick);
+        appendSvgElement(chart, "line", {
+          x1: tickX, x2: tickX, y1: top - 8, y2: axisY, class: "boxplot-grid"
+        });
+        const label = appendSvgElement(chart, "text", {
+          x: tickX, y: axisY + 22, "text-anchor": "middle"
+        });
+        label.textContent = tick;
+      }
+
+      let outlierTotal = 0;
+      statistics.forEach((entry, index) => {
+        const y = top + index * rowHeight + rowHeight / 2;
+        const label = appendSvgElement(chart, "text", {
+          x: left - 12, y: y + 4, "text-anchor": "end"
+        });
+        label.textContent = entry.university;
+
+        appendSvgElement(chart, "line", {
+          x1: x(entry.lowerWhisker), x2: x(entry.upperWhisker), y1: y, y2: y,
+          class: "boxplot-whisker"
+        });
+        [entry.lowerWhisker, entry.upperWhisker].forEach((value) => {
+          appendSvgElement(chart, "line", {
+            x1: x(value), x2: x(value), y1: y - 7, y2: y + 7, class: "boxplot-cap"
+          });
+        });
+        appendSvgElement(chart, "rect", {
+          x: x(entry.q1), y: y - 8, width: Math.max(1, x(entry.q3) - x(entry.q1)), height: 16,
+          class: "boxplot-box"
+        });
+        appendSvgElement(chart, "line", {
+          x1: x(entry.median), x2: x(entry.median), y1: y - 9, y2: y + 9,
+          class: "boxplot-median"
+        });
+
+        entry.outliers.forEach((value, outlierIndex) => {
+          if (value > DAYS_PLOT_MAXIMUM) {
+            outlierTotal += 1;
+            return;
+          }
+          appendSvgElement(chart, "circle", {
+            cx: x(value), cy: y + ((outlierIndex % 5) - 2) * 2.5, r: 1.6,
+            class: "boxplot-outlier"
+          });
+        });
+
+        const beyondAxis = entry.outliers.filter((value) => value > DAYS_PLOT_MAXIMUM).length;
+        if (beyondAxis) {
+          const note = appendSvgElement(chart, "text", { x: right + 8, y: y + 4 });
+          note.textContent = `+${beyondAxis} >200`;
+        }
+
+        const row = document.createElement("tr");
+        appendTextCell(row, entry.university);
+        appendTextCell(row, `${entry.median} days`);
+        appendTextCell(row, entry.count.toLocaleString("en-US"));
+        body.append(row);
+      });
+
+      document.querySelector("#days-caption").textContent =
+        `${statistics.length} campus areas · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} sales with both dates`;
+      document.querySelector("#days-chart-description").textContent =
+        `Horizontal axis shows days from 0 to ${DAYS_PLOT_MAXIMUM}. Campus areas are ordered from lowest to highest median. ${outlierTotal.toLocaleString("en-US")} outliers exceed the plotted range and are counted at the right edge.`;
     }
 
     function calculateCityStatistics(rows) {
@@ -957,6 +1180,7 @@
         const campusStatistics = calculateCampusStatistics(rows);
         renderSummary(campusStatistics);
         renderTable(campusStatistics);
+        renderDaysOnMarket(calculateDaysOnMarket(rows));
         document.querySelector("#report").hidden = false;
         status.remove();
       } catch (error) {
