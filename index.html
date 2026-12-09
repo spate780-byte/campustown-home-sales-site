@@ -244,6 +244,13 @@
       height: auto;
     }
 
+    .change-chart {
+      display: block;
+      width: 100%;
+      min-width: 58rem;
+      height: auto;
+    }
+
     .monthly-chart {
       display: block;
       width: 100%;
@@ -258,16 +265,24 @@
       height: auto;
     }
 
-    .boxplot text, .tax-scatter text, .monthly-chart text, .histogram-chart text {
+    .boxplot text, .tax-scatter text, .change-chart text, .monthly-chart text, .histogram-chart text {
       fill: var(--muted);
       font-family: inherit;
       font-size: 12px;
     }
 
-    .boxplot-grid, .tax-scatter-grid, .monthly-grid, .histogram-grid {
+    .boxplot-grid, .tax-scatter-grid, .change-chart-grid, .monthly-grid, .histogram-grid {
       stroke: var(--line);
       stroke-dasharray: 2 4;
     }
+
+    .change-chart-zero {
+      stroke: var(--accent-dark);
+      stroke-width: 2;
+    }
+
+    .change-chart-bar-positive { fill: var(--accent); }
+    .change-chart-bar-negative { fill: var(--error); }
 
     .monthly-line {
       fill: none;
@@ -644,6 +659,13 @@
             <ul id="decreases" class="change-list"></ul>
           </div>
         </div>
+        <figure aria-labelledby="change-chart-caption">
+          <figcaption id="change-chart-caption">Percent change in median sale price by campus area, 2024 to 2025</figcaption>
+          <div class="chart-frame">
+            <svg id="change-chart" class="change-chart" role="img" aria-labelledby="change-chart-caption change-chart-description"></svg>
+          </div>
+          <p id="change-chart-description" class="chart-scale"></p>
+        </figure>
         <div class="table-wrap">
           <table>
             <caption>Median sale prices by campus area and sale year. Percent change is (2025 median − 2024 median) ÷ 2024 median.</caption>
@@ -664,11 +686,11 @@
       </section>
 
       <section aria-labelledby="days-title">
-        <p class="eyebrow">Q5 · Campus areas · Listed sales only</p>
+        <p class="eyebrow">Q5 · Campus areas · Valid-price listed sales only</p>
         <h2 id="days-title">How long do homes take to go under contract?</h2>
         <p id="days-answer" class="answer"></p>
         <figure aria-labelledby="days-chart-caption">
-          <figcaption id="days-chart-caption">Days on market by campus area</figcaption>
+          <figcaption id="days-chart-caption">Days on market by campus area for valid-price sales</figcaption>
           <div class="chart-frame">
             <svg id="days-chart" class="boxplot" role="img" aria-labelledby="days-chart-caption days-chart-description"></svg>
           </div>
@@ -687,7 +709,7 @@
             <tbody id="days-results"></tbody>
           </table>
         </div>
-        <p class="rule"><strong>Definition:</strong> Days on market is the number of days from <code>list_date</code> to <code>contract_date</code>. Sales missing either date are excluded, not treated as zero. Boxes span the first to third quartile; whiskers extend to the most extreme values within 1.5 × the interquartile range. Circles show outliers. The plotted axis ends at 200 days; any outliers beyond it are counted at the right edge.</p>
+        <p class="rule"><strong>Definition:</strong> Days on market is the number of days from <code>list_date</code> to <code>contract_date</code>. Only sales priced from $10,000 to $5,000,000, inclusive, are used. Sales missing either date are excluded, not treated as zero. Boxes span the first to third quartile; whiskers extend to the most extreme values within 1.5 × the interquartile range. Circles show outliers. The plotted axis ends at 200 days; any outliers beyond it are counted at the right edge.</p>
       </section>
 
       <section aria-labelledby="tax-title">
@@ -937,6 +959,13 @@
       rows.forEach((row) => {
         if (!row.university) {
           throw new Error("A sale record has a missing campus area.");
+        }
+        const price = Number(row.sale_price);
+        if (row.sale_price.trim() === "" || !Number.isFinite(price)) {
+          throw new Error("A sale record has a missing or invalid sale price.");
+        }
+        if (price < MINIMUM_PRICE || price > MAXIMUM_PRICE) {
+          return;
         }
         if (!row.list_date || !row.contract_date) {
           return;
@@ -1708,10 +1737,18 @@
     }
 
     function rankCities(statistics, meanKey) {
-      return [...statistics]
-        .sort((a, b) => b[meanKey] - a[meanKey]
-          || `${a.city}, ${a.state}`.localeCompare(`${b.city}, ${b.state}`))
-        .map((entry, index) => ({ ...entry, rank: index + 1 }));
+      const ranked = [...statistics].sort((a, b) => b[meanKey] - a[meanKey]
+        || `${a.city}, ${a.state}`.localeCompare(`${b.city}, ${b.state}`));
+      let rank = 0;
+      let previousMean;
+
+      return ranked.map((entry, index) => {
+        if (index === 0 || entry[meanKey] !== previousMean) {
+          rank = index + 1;
+        }
+        previousMean = entry[meanKey];
+        return { ...entry, rank };
+      });
     }
 
     function renderRankChartRow(list, entry, maximum) {
@@ -1750,13 +1787,19 @@
         b.validMedian - a.validMedian || a.city.localeCompare(b.city));
       const meanResults = [...statistics].sort((a, b) =>
         b.percentAboveMedian - a.percentAboveMedian || a.city.localeCompare(b.city));
-      const highestMedian = medianResults[0];
-      const largestGap = meanResults[0];
+      const highestMedian = medianResults[0].validMedian;
+      const highestMedianCities = medianResults.filter((entry) => entry.validMedian === highestMedian);
+      const largestGap = meanResults[0].percentAboveMedian;
+      const largestGapCities = meanResults.filter((entry) => entry.percentAboveMedian === largestGap);
+      const highestMedianNames = highestMedianCities.map((entry) => `${entry.city}, ${entry.state}`);
+      const largestGapNames = largestGapCities.map((entry) => `${entry.city}, ${entry.state}`);
+      const gapDetails = largestGapCities.map((entry) =>
+        `${entry.city}, ${entry.state}'s mean of ${currency.format(entry.allMean)} is ${entry.percentAboveMedian.toFixed(1)}% above its median of ${currency.format(entry.median)}; its highest recorded sale of ${currency.format(entry.maxPrice)} pulls up the arithmetic mean.`);
 
       document.querySelector("#q1-answer").textContent =
-        `${highestMedian.city}, ${highestMedian.state} has the highest median sale price at ${currency.format(highestMedian.validMedian)}. The chart and table show all ${medianResults.length} cities, using only prices within the stated range.`;
+        `${highestMedianNames.join(", ")} ${highestMedianCities.length === 1 ? "has" : "tie for"} the highest median sale price at ${currency.format(highestMedian)}. The chart and table show all ${medianResults.length} cities, using only prices within the stated range.`;
       document.querySelector("#q2-answer").textContent =
-        `${largestGap.city}, ${largestGap.state} has the largest mean-to-median gap: its mean of ${currency.format(largestGap.allMean)} is ${largestGap.percentAboveMedian.toFixed(1)}% above its median of ${currency.format(largestGap.median)}. Its highest recorded sale of ${currency.format(largestGap.maxPrice)} is far above its typical sale and pulls up the arithmetic mean; the data notes flag prices above $5,000,000 as implausible, but this comparison includes every row.`;
+        `${largestGapNames.join(", ")} ${largestGapCities.length === 1 ? "has" : "tie for"} the largest mean-to-median gap at ${largestGap.toFixed(1)}%. ${gapDetails.join(" ")} The data notes flag prices above $5,000,000 as implausible, but this comparison includes every row.`;
 
       const medianChart = document.querySelector("#median-chart");
       const medianBody = document.querySelector("#median-results");
@@ -1765,7 +1808,7 @@
         const city = `${entry.city}, ${entry.state}`;
         renderCityChartRow(medianChart, city, [
           { value: entry.validMedian, className: "median-bar" }
-        ], maxMedian, entry === highestMedian);
+        ], maxMedian, entry.validMedian === highestMedian);
         const row = document.createElement("tr");
         appendTextCell(row, city);
         appendTextCell(row, currency.format(entry.validMedian));
@@ -1841,7 +1884,7 @@
       document.querySelector("#valid-count").textContent =
         `${statistics.reduce((sum, entry) => sum + entry.validCount, 0).toLocaleString("en-US")} qualifying sales`;
       document.querySelector("#chart-scale").textContent =
-        `Bars in both charts share one scale; the longest represents ${currency.format(maximumMean)}. Cities are ranked by mean, with alphabetical order breaking any ties.`;
+        `Bars in both charts share one scale; the longest represents ${currency.format(maximumMean)}. Tied means share a rank; alphabetical order breaks visual ties.`;
     }
 
     function appendTextCell(row, value) {
@@ -2005,8 +2048,14 @@
     function renderCampusTaxBurden(statistics) {
       const highest = statistics[0];
       const lowest = statistics[statistics.length - 1];
+      const highestAreas = statistics
+        .filter((entry) => entry.burden === highest.burden)
+        .map((entry) => entry.university);
+      const lowestAreas = statistics
+        .filter((entry) => entry.burden === lowest.burden)
+        .map((entry) => entry.university);
       document.querySelector("#tax-answer").textContent =
-        `Highest: ${highest.university} (${taxPercent.format(highest.burden)}). Lowest: ${lowest.university} (${taxPercent.format(lowest.burden)}).`;
+        `Highest: ${highestAreas.join(", ")} (${taxPercent.format(highest.burden)}). Lowest: ${lowestAreas.join(", ")} (${taxPercent.format(lowest.burden)}).`;
       renderCampusTaxScatter(statistics);
 
       const results = document.querySelector("#tax-results");
@@ -2023,6 +2072,66 @@
       });
       document.querySelector("#tax-caption").textContent =
         `${statistics.length} campus areas · ${statistics.reduce((sum, entry) => sum + entry.count, 0).toLocaleString("en-US")} qualifying sales`;
+    }
+
+    function renderCampusChangeChart(statistics) {
+      const chart = document.querySelector("#change-chart");
+      const ordered = [...statistics].sort((a, b) => b.change - a.change
+        || a.university.localeCompare(b.university));
+      const limit = Math.max(2, Math.ceil(Math.max(...ordered.map((entry) => Math.abs(entry.change * 100))) / 2) * 2);
+      const tickStep = Math.max(1, Math.ceil(limit / 4));
+      const axisLimit = Math.ceil(limit / tickStep) * tickStep;
+      const left = 340;
+      const right = 940;
+      const top = 22;
+      const rowHeight = 40;
+      const axisY = top + ordered.length * rowHeight;
+      const chartHeight = axisY + 48;
+      const x = (value) => left + ((value + axisLimit) / (axisLimit * 2)) * (right - left);
+      chart.setAttribute("viewBox", `0 0 1000 ${chartHeight}`);
+      chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
+      chart.replaceChildren();
+
+      for (let tick = -axisLimit; tick <= axisLimit; tick += tickStep) {
+        const tickX = x(tick);
+        appendSvgElement(chart, "line", {
+          x1: tickX,
+          x2: tickX,
+          y1: top - 8,
+          y2: axisY,
+          class: tick === 0 ? "change-chart-zero" : "change-chart-grid"
+        });
+        const label = appendSvgElement(chart, "text", {
+          x: tickX,
+          y: axisY + 20,
+          "text-anchor": "middle"
+        });
+        label.textContent = `${tick > 0 ? "+" : ""}${tick}%`;
+      }
+
+      ordered.forEach((entry, index) => {
+        const y = top + index * rowHeight + rowHeight / 2;
+        const label = appendSvgElement(chart, "text", {
+          x: left - 12,
+          y: y + 4,
+          "text-anchor": "end"
+        });
+        label.textContent = entry.university;
+
+        const change = entry.change * 100;
+        const bar = appendSvgElement(chart, "rect", {
+          x: Math.min(x(0), x(change)),
+          y: y - 7,
+          width: Math.max(1, Math.abs(x(change) - x(0))),
+          height: 14,
+          class: change < 0 ? "change-chart-bar-negative" : "change-chart-bar-positive"
+        });
+        const title = appendSvgElement(bar, "title");
+        title.textContent = `${entry.university}: ${percent.format(entry.change)}`;
+      });
+
+      document.querySelector("#change-chart-description").textContent =
+        "Each bar shows the percentage change in median sale price from 2024 to 2025. Increases extend right of zero; decreases extend left. Exact percentages are listed in the table.";
     }
 
     function renderSummary(statistics) {
@@ -2186,6 +2295,7 @@
         bedroomsInput.addEventListener("input", updateCampusDistanceReport);
         updateCampusDistanceReport();
         const campusStatistics = calculateCampusStatistics(rows);
+        renderCampusChangeChart(campusStatistics);
         renderSummary(campusStatistics);
         renderTable(campusStatistics);
         renderCampusTaxBurden(calculateCampusTaxBurden(rows));
