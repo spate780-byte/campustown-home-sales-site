@@ -244,15 +244,36 @@
       height: auto;
     }
 
-    .boxplot text, .tax-scatter text {
+    .monthly-chart {
+      display: block;
+      width: 100%;
+      min-width: 58rem;
+      height: auto;
+    }
+
+    .boxplot text, .tax-scatter text, .monthly-chart text {
       fill: var(--muted);
       font-family: inherit;
       font-size: 12px;
     }
 
-    .boxplot-grid, .tax-scatter-grid {
+    .boxplot-grid, .tax-scatter-grid, .monthly-grid {
       stroke: var(--line);
       stroke-dasharray: 2 4;
+    }
+
+    .monthly-line {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .monthly-point {
+      fill: var(--accent);
+      stroke: var(--surface);
+      stroke-width: 2;
     }
 
     .tax-scatter-point {
@@ -290,7 +311,7 @@
 
     .rank-changes li + li { margin-top: 0.35rem; }
 
-    .bedroom-control, .price-range-control {
+    .bedroom-control, .price-range-control, .monthly-control {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -298,9 +319,9 @@
       margin: 1.25rem 0;
     }
 
-    .bedroom-control label, .price-range-control label { font-weight: 700; }
+    .bedroom-control label, .price-range-control label, .monthly-control label { font-weight: 700; }
 
-    .bedroom-control select, .price-range-control input {
+    .bedroom-control select, .price-range-control input, .monthly-control select {
       padding: 0.5rem 0.65rem;
       border: 1px solid var(--line);
       border-radius: 0.4rem;
@@ -311,7 +332,8 @@
 
     .price-range-control input { width: 10rem; }
 
-    .bedroom-control select:focus-visible, .price-range-control input:focus-visible {
+    .bedroom-control select:focus-visible, .price-range-control input:focus-visible,
+    .monthly-control select:focus-visible {
       outline: 3px solid var(--accent);
       outline-offset: 3px;
     }
@@ -507,8 +529,9 @@
     <header>
       <p class="eyebrow">College-town home sales</p>
       <h1>What home sales reveal across college towns</h1>
-      <p class="intro">Explore price patterns by city and campus across eight questions, calculated from the underlying sales records.</p>
+      <p class="intro">Explore patterns by city and campus across nine questions, calculated from the underlying sales records.</p>
       <p><a class="featured-question-link" href="#q7-title">Jump to Q7: city medians by exact bedroom count</a></p>
+      <p><a class="featured-question-link" href="#q9-title">Jump to Q9: monthly sales by city and year</a></p>
     </header>
 
     <p id="status" role="status">Loading sale records…</p>
@@ -745,6 +768,38 @@
         </div>
         <p class="rule"><strong>Definition:</strong> Days on market is the number of days from <code>list_date</code> to <code>contract_date</code>. Sales missing either date are excluded, not treated as zero. The selected minimum and maximum prices are inclusive. This report follows the site's valid-price scope: prices below $10,000 or above $5,000,000 are never included, even if an entered amount extends beyond those limits. City and state are grouped together. Boxes span the first to third quartile; whiskers extend to the most extreme values within 1.5 × the interquartile range. Circles show outliers; the plotted axis ends at 200 days.</p>
       </section>
+
+      <section aria-labelledby="q9-title">
+        <p class="eyebrow">Q9 · Monthly sales · All rows with a sale date</p>
+        <h2 id="q9-title">For a selected city and year, how many sales were recorded in each month, January to December?</h2>
+        <div class="monthly-control">
+          <label for="q9-city">City</label>
+          <select id="q9-city"></select>
+          <label for="q9-year">Year</label>
+          <select id="q9-year"></select>
+        </div>
+        <p id="q9-answer" class="answer" aria-live="polite"></p>
+        <figure aria-labelledby="q9-chart-caption">
+          <figcaption id="q9-chart-caption">Sales by month for the selected city and year</figcaption>
+          <div class="chart-frame">
+            <svg id="q9-chart" class="monthly-chart" role="img" aria-labelledby="q9-chart-caption q9-chart-description"></svg>
+          </div>
+          <p id="q9-chart-description" class="chart-scale"></p>
+        </figure>
+        <div class="table-wrap">
+          <table>
+            <caption id="q9-caption"></caption>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col">Sales</th>
+              </tr>
+            </thead>
+            <tbody id="q9-results"></tbody>
+          </table>
+        </div>
+        <p class="rule"><strong>Definition:</strong> Each count includes every row matching the selected city and year that has a <code>sale_date</code>. Rows without a sale date are excluded; no other filters are applied.</p>
+      </section>
     </div>
 
     <footer>
@@ -759,6 +814,10 @@
     const MAXIMUM_TAX_RATE = 0.1;
     const YEARS = [2024, 2025];
     const DAYS_PLOT_MAXIMUM = 200;
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
     const currency = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -897,6 +956,137 @@
       Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
       svg.append(element);
       return element;
+    }
+
+    function calculateMonthlySales(rows) {
+      const cities = new Map();
+      const years = new Map();
+      const monthlyByCity = new Map();
+
+      rows.forEach((row) => {
+        if (!row.sale_date) {
+          return;
+        }
+
+        const match = row.sale_date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const date = new Date(`${row.sale_date}T00:00:00Z`);
+        if (!match || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== row.sale_date) {
+          throw new Error(`A sale record has an invalid sale date: ${row.sale_date}.`);
+        }
+        if (!row.city || !row.state) {
+          throw new Error("A sale with a date has a missing city or state.");
+        }
+
+        const year = Number(match[1]);
+        const month = Number(match[2]) - 1;
+        const cityKey = JSON.stringify([row.city, row.state]);
+        if (!cities.has(cityKey)) {
+          cities.set(cityKey, { key: cityKey, city: row.city, state: row.state, count: 0 });
+        }
+        cities.get(cityKey).count += 1;
+        years.set(year, (years.get(year) ?? 0) + 1);
+
+        if (!monthlyByCity.has(cityKey)) {
+          monthlyByCity.set(cityKey, new Map());
+        }
+        const cityYears = monthlyByCity.get(cityKey);
+        if (!cityYears.has(year)) {
+          cityYears.set(year, Array(MONTH_NAMES.length).fill(0));
+        }
+        cityYears.get(year)[month] += 1;
+      });
+
+      if (cities.size === 0 || years.size === 0) {
+        throw new Error("No sales with a valid sale date were found.");
+      }
+
+      const defaultSelection = [...monthlyByCity.entries()]
+        .flatMap(([cityKey, cityYears]) => [...cityYears.entries()].map(([year, counts]) => ({
+          cityKey,
+          year,
+          count: counts.reduce((total, count) => total + count, 0),
+          city: cities.get(cityKey).city,
+          state: cities.get(cityKey).state
+        })))
+        .sort((a, b) => b.count - a.count
+          || a.city.localeCompare(b.city)
+          || a.state.localeCompare(b.state)
+          || b.year - a.year)[0];
+
+      return {
+        cities: [...cities.values()].sort((a, b) =>
+          a.city.localeCompare(b.city) || a.state.localeCompare(b.state)),
+        years: [...years.keys()].sort((a, b) => a - b),
+        monthlyByCity,
+        defaultSelection
+      };
+    }
+
+    function renderMonthlySalesReport(monthlySales, cityKey, year) {
+      const counts = monthlySales.monthlyByCity.get(cityKey)?.get(year)
+        ?? Array(MONTH_NAMES.length).fill(0);
+      const city = monthlySales.cities.find((entry) => entry.key === cityKey);
+      if (!city) {
+        throw new Error("The selected city is not available in the sale-date records.");
+      }
+
+      const total = counts.reduce((sum, count) => sum + count, 0);
+      const maximum = Math.max(...counts);
+      const peakMonths = MONTH_NAMES.filter((_, index) => counts[index] === maximum);
+      const answer = document.querySelector("#q9-answer");
+      answer.textContent = total === 0
+        ? `No sales with a sale date were recorded in ${city.city}, ${city.state}, in ${year}.`
+        : `${city.city}, ${city.state} recorded ${total.toLocaleString("en-US")} sales with a sale date in ${year}. ${peakMonths.join(", ")} had the most${peakMonths.length === 1 ? "" : " (tie)"}, with ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}.`;
+
+      const chart = document.querySelector("#q9-chart");
+      const results = document.querySelector("#q9-results");
+      results.replaceChildren();
+      const left = 72;
+      const right = 952;
+      const top = 28;
+      const bottom = 370;
+      const tickStep = Math.max(1, Math.ceil(maximum / 5));
+      const yMaximum = Math.max(1, tickStep * 5);
+      const x = (index) => left + (index / (MONTH_NAMES.length - 1)) * (right - left);
+      const y = (count) => bottom - (count / yMaximum) * (bottom - top);
+      chart.setAttribute("viewBox", "0 0 1000 420");
+      chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
+      chart.replaceChildren();
+
+      for (let tick = 0; tick <= yMaximum; tick += tickStep) {
+        const tickY = y(tick);
+        appendSvgElement(chart, "line", {
+          x1: left, x2: right, y1: tickY, y2: tickY, class: "monthly-grid"
+        });
+        const label = appendSvgElement(chart, "text", {
+          x: left - 12, y: tickY + 4, "text-anchor": "end"
+        });
+        label.textContent = tick.toLocaleString("en-US");
+      }
+
+      const points = counts.map((count, index) => `${x(index)},${y(count)}`).join(" ");
+      appendSvgElement(chart, "polyline", { points, class: "monthly-line" });
+      counts.forEach((count, index) => {
+        const point = appendSvgElement(chart, "circle", {
+          cx: x(index), cy: y(count), r: 5, class: "monthly-point"
+        });
+        const title = appendSvgElement(point, "title");
+        title.textContent = `${MONTH_NAMES[index]}: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`;
+        const label = appendSvgElement(chart, "text", {
+          x: x(index), y: 398, "text-anchor": "middle"
+        });
+        label.textContent = MONTH_NAMES[index];
+
+        const row = document.createElement("tr");
+        appendTextCell(row, MONTH_NAMES[index]);
+        appendTextCell(row, count.toLocaleString("en-US"));
+        results.append(row);
+      });
+
+      document.querySelector("#q9-caption").textContent =
+        `${city.city}, ${city.state} · ${year} · ${total.toLocaleString("en-US")} sales with a sale date`;
+      document.querySelector("#q9-chart-description").textContent =
+        `Monthly counts for ${city.city}, ${city.state}, ${year}. The line shows all 12 months; the highest count is ${maximum.toLocaleString("en-US")} in ${peakMonths.join(", ")}.`;
     }
 
     function renderDaysOnMarket(statistics) {
@@ -1792,6 +1982,28 @@
         document.querySelectorAll("#q8-min-price, #q8-max-price").forEach((input) =>
           input.addEventListener("input", () => updateCityDaysReport(rows)));
         updateCityDaysReport(rows);
+        const monthlySales = calculateMonthlySales(rows);
+        const citySelect = document.querySelector("#q9-city");
+        const yearSelect = document.querySelector("#q9-year");
+        monthlySales.cities.forEach((city) => {
+          const option = document.createElement("option");
+          option.value = city.key;
+          option.textContent = `${city.city}, ${city.state}`;
+          citySelect.append(option);
+        });
+        monthlySales.years.forEach((year) => {
+          const option = document.createElement("option");
+          option.value = String(year);
+          option.textContent = String(year);
+          yearSelect.append(option);
+        });
+        citySelect.value = monthlySales.defaultSelection.cityKey;
+        yearSelect.value = String(monthlySales.defaultSelection.year);
+        const updateMonthlySalesReport = () =>
+          renderMonthlySalesReport(monthlySales, citySelect.value, Number(yearSelect.value));
+        citySelect.addEventListener("change", updateMonthlySalesReport);
+        yearSelect.addEventListener("change", updateMonthlySalesReport);
+        updateMonthlySalesReport();
         const campusStatistics = calculateCampusStatistics(rows);
         renderSummary(campusStatistics);
         renderTable(campusStatistics);
