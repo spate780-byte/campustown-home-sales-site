@@ -921,6 +921,7 @@
       <p><a class="featured-question-link" href="#q7-title">Jump to Q7: city medians by exact bedroom count</a></p>
       <p><a class="featured-question-link" href="#q9-title">Jump to Q9: monthly sales by city and year</a></p>
       <p><a class="featured-question-link" href="#q10-title">Jump to Q10: campus distance by budget and bedrooms</a></p>
+      <p><a class="featured-question-link" href="#address-quality-title">Jump to data quality: repeated addresses</a></p>
     </header>
 
     <p id="status" role="status" aria-live="polite" aria-atomic="true">Loading home sales data…</p>
@@ -1345,6 +1346,29 @@
         <p class="rule"><strong>Price rule:</strong> The entered maximum budget is inclusive. This report follows the site's valid-price scope: sales below $10,000 or above $5,000,000 are never included, even if the entered budget extends beyond those limits. The selected minimum bedroom count is inclusive. The median and histogram include matching sales for the selected campus area.</p>
       </section>
 
+      <section id="address-quality" aria-labelledby="address-quality-title">
+        <p class="eyebrow">Data quality · Repeated addresses</p>
+        <h2 id="address-quality-title">Why a street address is not a unique sale</h2>
+        <p id="address-quality-answer" class="answer" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table id="address-quality-table">
+            <caption id="address-quality-caption"></caption>
+            <thead>
+              <tr>
+                <th scope="col">Place</th>
+                <th scope="col">Eligible sales kept</th>
+                <th scope="col">Median kept</th>
+                <th scope="col">Sales after address dedup</th>
+                <th scope="col">Median after address dedup</th>
+                <th scope="col">Median change</th>
+              </tr>
+            </thead>
+            <tbody id="address-quality-results"></tbody>
+          </table>
+        </div>
+        <p class="rule"><strong>Handling:</strong> Keep every sale, keyed by <code>listing_id</code>; do not deduplicate on address. The comparison is an intentionally naïve counterfactual: within each <code>address_street</code>, city, state, and ZIP group, it keeps only the first eligible CSV row. A repeated address may be separate condo units or separate sales, and the source does not establish that those rows are duplicates.</p>
+      </section>
+
       <section id="data-methods" class="data-methods" aria-labelledby="data-methods-title">
         <p class="eyebrow">About the numbers</p>
         <h2 id="data-methods-title">Data and Methods</h2>
@@ -1354,6 +1378,8 @@
         <p>Days on market is <code>contract_date</code> minus <code>list_date</code>, measured in whole days. A row is included only when both dates are present and valid; <code>sale_date</code> is not used for this calculation.</p>
         <h3>Missing values</h3>
         <p>Blank garage, basement, or fireplace values are treated as unknown, not as “No.” Rows missing either listing or contract date are excluded from days-on-market results, not counted as zero. A selected dashboard year requires a valid <code>sale_date</code>; “All years” does not remove rows just because their sale date is blank. The original dataset is read-only and its identifiers, including ZIP codes, county FIPS codes, and parcel numbers, are retained as text.</p>
+        <h3>Repeated addresses</h3>
+        <p>Street addresses are not unique identifiers. Each sale remains in the analysis by <code>listing_id</code>, including separate units or sales that share an address; the report above shows the effect of incorrectly deduplicating those rows.</p>
         <h3>Source and citation</h3>
         <p>The CSV contains one row per completed sale and was collected from public property listings in March 2026. Its values are as reported by the collection source and have not been verified against county records. Source notes and column definitions are in the <a href="docs/data_description_sheet.md">data description sheet</a>.</p>
         <p><cite>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</cite></p>
@@ -2231,6 +2257,92 @@
       return statistics;
     }
 
+    function calculateAddressDedupImpact(rows) {
+      const allAddressGroups = new Map();
+      const validSales = new Map();
+      let validSaleCount = 0;
+
+      rows.forEach((row) => {
+        if (!row.listing_id || !row.address_street || !row.city || !row.state || !row.zipcode) {
+          throw new Error("A sale record is missing its listing ID or address grouping fields.");
+        }
+        const addressKey = JSON.stringify([
+          row.address_street, row.city, row.state, row.zipcode
+        ]);
+        if (!allAddressGroups.has(addressKey)) {
+          allAddressGroups.set(addressKey, []);
+        }
+        allAddressGroups.get(addressKey).push(row);
+
+        const price = Number(row.sale_price);
+        if (row.sale_price.trim() === "" || !Number.isFinite(price)) {
+          throw new Error("A sale record has a missing or invalid sale price.");
+        }
+        if (price < MINIMUM_PRICE || price > MAXIMUM_PRICE) {
+          return;
+        }
+
+        const locationKey = JSON.stringify([row.city, row.state]);
+        if (!validSales.has(locationKey)) {
+          validSales.set(locationKey, {
+            label: `${row.city}, ${row.state}`,
+            prices: [],
+            deduplicatedPrices: [],
+            seenAddresses: new Set()
+          });
+        }
+        const location = validSales.get(locationKey);
+        location.prices.push(price);
+        validSaleCount += 1;
+        if (!location.seenAddresses.has(addressKey)) {
+          location.seenAddresses.add(addressKey);
+          location.deduplicatedPrices.push(price);
+        }
+      });
+
+      const repeatedGroups = [...allAddressGroups.values()].filter((group) => group.length > 1);
+      const repeatedRows = repeatedGroups.reduce((sum, group) => sum + group.length, 0);
+      if (validSaleCount === 0) {
+        throw new Error("No sales have a valid price for the address report.");
+      }
+      const addressExample = rows.filter((row) =>
+        row.address_street === "456 E Beaver Ave"
+        && row.city === "State College"
+        && row.state === "PA"
+        && Number(row.sale_price) >= MINIMUM_PRICE
+        && Number(row.sale_price) <= MAXIMUM_PRICE);
+      const allPrices = [...validSales.values()].flatMap((location) => location.prices);
+      const allDeduplicatedPrices = [...validSales.values()]
+        .flatMap((location) => location.deduplicatedPrices);
+      const locations = [...validSales.values()].map((location) => ({
+        label: location.label,
+        salesKept: location.prices.length,
+        medianKept: median(location.prices),
+        salesDeduplicated: location.deduplicatedPrices.length,
+        medianDeduplicated: median(location.deduplicatedPrices)
+      }));
+      locations.push({
+        label: "All locations",
+        salesKept: validSaleCount,
+        medianKept: median(allPrices),
+        salesDeduplicated: allDeduplicatedPrices.length,
+        medianDeduplicated: median(allDeduplicatedPrices)
+      });
+      const stateCollege = locations.find((location) => location.label === "State College, PA");
+      if (!stateCollege || !addressExample.length) {
+        throw new Error("The State College address example is missing from the sales data.");
+      }
+
+      return {
+        repeatedAddressCount: repeatedGroups.length,
+        repeatedRowCount: repeatedRows,
+        addressDeduplicatedSales: validSaleCount - allDeduplicatedPrices.length,
+        addressExampleSales: addressExample.length,
+        addressExampleParcels: new Set(addressExample.map((row) => row.parcel_number).filter(Boolean)).size,
+        locations
+      };
+    }
+
     function renderCityChartRow(list, city, values, maximum, highlighted = false) {
       const item = document.createElement("li");
       item.className = `chart-row${highlighted ? " is-highest" : ""}`;
@@ -2542,6 +2654,54 @@
         `${statistics.reduce((sum, entry) => sum + entry.validCount, 0).toLocaleString("en-US")} qualifying sales`;
       document.querySelector("#chart-scale").textContent =
         `Horizontal scale: mean sale price (USD). Both charts share one scale; the longest represents ${currency.format(maximumMean)}. Tied means share a rank; alphabetical order breaks visual ties. Hover or focus a bar for its formatted value.`;
+    }
+
+    function renderAddressDedupReport(rows) {
+      const report = calculateAddressDedupImpact(rows);
+      const overall = report.locations.find((location) => location.label === "All locations");
+      const stateCollege = report.locations.find((location) => location.label === "State College, PA");
+      const exampleMedian = stateCollege.medianDeduplicated;
+      const medianChange = exampleMedian - stateCollege.medianKept;
+      const overallChange = overall.medianDeduplicated - overall.medianKept;
+      const changeLabel = medianChange > 0
+        ? `increases by ${currency.format(medianChange)}`
+        : medianChange < 0
+          ? `decreases by ${currency.format(Math.abs(medianChange))}`
+          : "does not change";
+      const overallChangeLabel = overallChange === 0
+        ? `stays ${currency.format(overall.medianKept)}`
+        : `changes from ${currency.format(overall.medianKept)} to ${currency.format(overall.medianDeduplicated)}`;
+
+      document.querySelector("#address-quality-answer").textContent =
+        `Across ${rows.length.toLocaleString("en-US")} source sales, ${report.repeatedRowCount.toLocaleString("en-US")} rows share an address across ${report.repeatedAddressCount.toLocaleString("en-US")} repeated addresses. Within the valid-price range, keeping only the first eligible CSV row per address would discard ${report.addressDeduplicatedSales.toLocaleString("en-US")} sales. The overall median ${overallChangeLabel} (${overall.salesKept.toLocaleString("en-US")} sales before and ${overall.salesDeduplicated.toLocaleString("en-US")} after). In State College, it ${changeLabel}: ${currency.format(stateCollege.medianKept)} to ${currency.format(exampleMedian)} (${stateCollege.salesKept.toLocaleString("en-US")} to ${stateCollege.salesDeduplicated.toLocaleString("en-US")} sales). For example, 456 E Beaver Ave has ${report.addressExampleSales.toLocaleString("en-US")} eligible sale records across ${report.addressExampleParcels.toLocaleString("en-US")} parcel numbers.`;
+
+      document.querySelector("#address-quality-caption").textContent =
+        `Valid sale prices from ${currency.format(MINIMUM_PRICE)} to ${currency.format(MAXIMUM_PRICE)}, inclusive. The counterfactual retains the first eligible CSV row for each shared address group.`;
+      const results = document.querySelector("#address-quality-results");
+      const sortedLocations = report.locations
+        .filter((location) => location.label !== "All locations")
+        .sort((a, b) =>
+          Math.abs(b.medianDeduplicated - b.medianKept)
+          - Math.abs(a.medianDeduplicated - a.medianKept)
+          || a.label.localeCompare(b.label));
+      const orderedLocations = [
+        report.locations.find((location) => location.label === "All locations"),
+        ...sortedLocations
+      ];
+
+      orderedLocations.forEach((location) => {
+        const row = document.createElement("tr");
+        appendTextCell(row, location.label);
+        appendTextCell(row, location.salesKept.toLocaleString("en-US"));
+        appendTextCell(row, currency.format(location.medianKept));
+        appendTextCell(row, location.salesDeduplicated.toLocaleString("en-US"));
+        appendTextCell(row, currency.format(location.medianDeduplicated));
+        const difference = location.medianDeduplicated - location.medianKept;
+        appendTextCell(row, difference === 0
+          ? currency.format(0)
+          : `${difference > 0 ? "+" : "-"}${currency.format(Math.abs(difference))}`);
+        results.append(row);
+      });
     }
 
     function appendTextCell(row, value) {
@@ -3568,6 +3728,7 @@
         const rows = parseCsv(await response.text());
         const cityStatistics = calculateCityStatistics(rows);
         renderCityReports(cityStatistics, rows.length);
+        renderAddressDedupReport(rows);
         const bedroomCounts = calculateBedroomCounts(rows);
         const bedroomSelect = document.querySelector("#bedroom-select");
         bedroomCounts.forEach(({ beds, count }) => {
