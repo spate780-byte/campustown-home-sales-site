@@ -2,7 +2,7 @@
 
 An interactive, browser-based dashboard for exploring the College-town home sales dataset. It includes a general sales dashboard, ten graded questions (Q1–Q10), and a data-quality report, with calculations and charts generated from the source CSV.
 
-link to the live site: spate780-byte.github.io/campustown-home-sales-site/
+Link to the live site: spate780-byte.github.io/campustown-home-sales-site/
 
 ## Data and methods
 
