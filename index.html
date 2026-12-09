@@ -251,13 +251,20 @@
       height: auto;
     }
 
-    .boxplot text, .tax-scatter text, .monthly-chart text {
+    .histogram-chart {
+      display: block;
+      width: 100%;
+      min-width: 58rem;
+      height: auto;
+    }
+
+    .boxplot text, .tax-scatter text, .monthly-chart text, .histogram-chart text {
       fill: var(--muted);
       font-family: inherit;
       font-size: 12px;
     }
 
-    .boxplot-grid, .tax-scatter-grid, .monthly-grid {
+    .boxplot-grid, .tax-scatter-grid, .monthly-grid, .histogram-grid {
       stroke: var(--line);
       stroke-dasharray: 2 4;
     }
@@ -275,6 +282,8 @@
       stroke: var(--surface);
       stroke-width: 2;
     }
+
+    .histogram-bar { fill: var(--accent); }
 
     .tax-scatter-point {
       fill: var(--accent);
@@ -311,7 +320,7 @@
 
     .rank-changes li + li { margin-top: 0.35rem; }
 
-    .bedroom-control, .price-range-control, .monthly-control {
+    .bedroom-control, .price-range-control, .monthly-control, .q10-control {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -319,9 +328,12 @@
       margin: 1.25rem 0;
     }
 
-    .bedroom-control label, .price-range-control label, .monthly-control label { font-weight: 700; }
+    .bedroom-control label, .price-range-control label, .monthly-control label, .q10-control label {
+      font-weight: 700;
+    }
 
-    .bedroom-control select, .price-range-control input, .monthly-control select {
+    .bedroom-control select, .price-range-control input, .monthly-control select,
+    .q10-control select, .q10-control input {
       padding: 0.5rem 0.65rem;
       border: 1px solid var(--line);
       border-radius: 0.4rem;
@@ -331,9 +343,11 @@
     }
 
     .price-range-control input { width: 10rem; }
+    .q10-control input { width: 10rem; }
 
     .bedroom-control select:focus-visible, .price-range-control input:focus-visible,
-    .monthly-control select:focus-visible {
+    .monthly-control select:focus-visible, .q10-control select:focus-visible,
+    .q10-control input:focus-visible {
       outline: 3px solid var(--accent);
       outline-offset: 3px;
     }
@@ -529,9 +543,10 @@
     <header>
       <p class="eyebrow">College-town home sales</p>
       <h1>What home sales reveal across college towns</h1>
-      <p class="intro">Explore patterns by city and campus across nine questions, calculated from the underlying sales records.</p>
+      <p class="intro">Explore patterns by city and campus across ten questions, calculated from the underlying sales records.</p>
       <p><a class="featured-question-link" href="#q7-title">Jump to Q7: city medians by exact bedroom count</a></p>
       <p><a class="featured-question-link" href="#q9-title">Jump to Q9: monthly sales by city and year</a></p>
+      <p><a class="featured-question-link" href="#q10-title">Jump to Q10: campus distance by budget and bedrooms</a></p>
     </header>
 
     <p id="status" role="status">Loading sale records…</p>
@@ -799,6 +814,28 @@
           </table>
         </div>
         <p class="rule"><strong>Definition:</strong> Each count includes every row matching the selected city and year that has a <code>sale_date</code>. Rows without a sale date are excluded; no other filters are applied.</p>
+      </section>
+
+      <section aria-labelledby="q10-title">
+        <p class="eyebrow">Q10 · Campus area · Selected budget and minimum bedrooms</p>
+        <h2 id="q10-title">For the selected campus area, budget, and bedroom minimum, what is the median distance to campus?</h2>
+        <div class="q10-control">
+          <label for="q10-campus">Campus area</label>
+          <select id="q10-campus"></select>
+          <label for="q10-budget">Maximum budget</label>
+          <input id="q10-budget" type="number" min="0" step="any" value="400000" required>
+          <label for="q10-beds">Minimum bedrooms</label>
+          <input id="q10-beds" type="number" min="0" step="1" value="3" required>
+        </div>
+        <p id="q10-answer" class="answer" aria-live="polite"></p>
+        <figure aria-labelledby="q10-chart-caption">
+          <figcaption id="q10-chart-caption">Distance-to-campus histogram for matching sales (one-mile bins)</figcaption>
+          <div class="chart-frame">
+            <svg id="q10-chart" class="histogram-chart" role="img" aria-labelledby="q10-chart-caption q10-chart-description"></svg>
+          </div>
+          <p id="q10-chart-description" class="chart-scale"></p>
+        </figure>
+        <p class="rule"><strong>Price rule:</strong> The entered maximum budget is inclusive. This report follows the site's valid-price scope: sales below $10,000 or above $5,000,000 are never included, even if the entered budget extends beyond those limits. The selected minimum bedroom count is inclusive. The median and histogram include matching sales for the selected campus area.</p>
       </section>
     </div>
 
@@ -1090,6 +1127,109 @@
         `${city.city}, ${city.state} · ${year} · ${total.toLocaleString("en-US")} sales with a sale date`;
       document.querySelector("#q9-chart-description").textContent =
         `Monthly counts for ${city.city}, ${city.state}, ${year}. The line shows all 12 months; the highest count is ${maximum.toLocaleString("en-US")} in ${peakMonths.join(", ")}.`;
+    }
+
+    function calculateCampusSalesCounts(rows) {
+      const campuses = new Map();
+      rows.forEach((row) => {
+        if (!row.university) {
+          throw new Error("A sale record has a missing campus area.");
+        }
+        campuses.set(row.university, (campuses.get(row.university) ?? 0) + 1);
+      });
+
+      return [...campuses.entries()]
+        .map(([university, count]) => ({ university, count }))
+        .sort((a, b) => a.university.localeCompare(b.university));
+    }
+
+    function renderCampusDistanceHistogram(rows, university, budget, minimumBedrooms) {
+      const matchingDistances = [];
+      rows.forEach((row) => {
+        if (row.university !== university) {
+          return;
+        }
+
+        const price = Number(row.sale_price);
+        const bedrooms = Number(row.beds);
+        if (price < MINIMUM_PRICE || price > Math.min(budget, MAXIMUM_PRICE)
+          || bedrooms < minimumBedrooms) {
+          return;
+        }
+
+        const distance = Number(row.miles_to_campus);
+        if (!Number.isFinite(distance)) {
+          throw new Error(`A matching sale has an invalid campus distance: ${row.miles_to_campus}.`);
+        }
+        matchingDistances.push(distance);
+      });
+
+      const answer = document.querySelector("#q10-answer");
+      const chart = document.querySelector("#q10-chart");
+      const description = document.querySelector("#q10-chart-description");
+      const resultsCount = matchingDistances.length;
+      const binCount = Math.floor(Math.max(0, ...matchingDistances)) + 1;
+      const counts = Array(binCount).fill(0);
+      matchingDistances.forEach((distance) => {
+        counts[Math.min(Math.floor(distance), binCount - 1)] += 1;
+      });
+
+      if (resultsCount === 0) {
+        answer.textContent =
+          `No sales meet the selected conditions for ${university}.`;
+      } else {
+        const medianDistance = median(matchingDistances);
+        answer.textContent =
+          `${university}: median distance to campus is ${medianDistance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} miles across ${resultsCount.toLocaleString("en-US")} ${resultsCount === 1 ? "sale" : "sales"} with sale prices from ${currency.format(MINIMUM_PRICE)} to ${currency.format(Math.min(budget, MAXIMUM_PRICE))}, inclusive, and at least ${minimumBedrooms} ${minimumBedrooms === 1 ? "bedroom" : "bedrooms"}.`;
+      }
+
+      const left = 72;
+      const right = 960;
+      const top = 28;
+      const bottom = 350;
+      const maximum = Math.max(1, ...counts);
+      const tickStep = Math.max(1, Math.ceil(maximum / 5));
+      const yMaximum = Math.max(1, tickStep * 5);
+      const bandWidth = (right - left) / binCount;
+      const x = (index) => left + index * bandWidth;
+      const y = (count) => bottom - (count / yMaximum) * (bottom - top);
+      chart.setAttribute("viewBox", "0 0 1000 420");
+      chart.setAttribute("preserveAspectRatio", "xMinYMin meet");
+      chart.replaceChildren();
+
+      for (let tick = 0; tick <= yMaximum; tick += tickStep) {
+        const tickY = y(tick);
+        appendSvgElement(chart, "line", {
+          x1: left, x2: right, y1: tickY, y2: tickY, class: "histogram-grid"
+        });
+        const label = appendSvgElement(chart, "text", {
+          x: left - 12, y: tickY + 4, "text-anchor": "end"
+        });
+        label.textContent = tick.toLocaleString("en-US");
+      }
+
+      counts.forEach((count, index) => {
+        const barWidth = bandWidth * 0.72;
+        const bar = appendSvgElement(chart, "rect", {
+          x: x(index) + bandWidth * 0.14,
+          y: y(count),
+          width: barWidth,
+          height: Math.max(0, bottom - y(count)),
+          class: "histogram-bar"
+        });
+        const title = appendSvgElement(bar, "title");
+        title.textContent = `${index} to under ${index + 1} miles: ${count.toLocaleString("en-US")} ${count === 1 ? "sale" : "sales"}`;
+        const label = appendSvgElement(chart, "text", {
+          x: x(index) + bandWidth / 2,
+          y: 378,
+          "text-anchor": "middle"
+        });
+        label.textContent = `${index}–${index + 1}`;
+      });
+
+      description.textContent = resultsCount === 0
+        ? `No matching sales. The histogram uses one-mile bins from 0 to under ${binCount} miles.`
+        : `The histogram uses one-mile bins from 0 to under ${binCount} miles. Maximum bin count: ${maximum.toLocaleString("en-US")} ${maximum === 1 ? "sale" : "sales"}.`;
     }
 
     function renderDaysOnMarket(statistics) {
@@ -2007,6 +2147,44 @@
         citySelect.addEventListener("change", updateMonthlySalesReport);
         yearSelect.addEventListener("change", updateMonthlySalesReport);
         updateMonthlySalesReport();
+        const q10Campuses = calculateCampusSalesCounts(rows);
+        const campusSelect = document.querySelector("#q10-campus");
+        q10Campuses.forEach(({ university }) => {
+          const option = document.createElement("option");
+          option.value = university;
+          option.textContent = university;
+          campusSelect.append(option);
+        });
+        const defaultCampus = [...q10Campuses]
+          .sort((a, b) => b.count - a.count || a.university.localeCompare(b.university))[0];
+        if (!defaultCampus) {
+          throw new Error("No sales have a campus area.");
+        }
+        campusSelect.value = defaultCampus.university;
+        const budgetInput = document.querySelector("#q10-budget");
+        const bedroomsInput = document.querySelector("#q10-beds");
+        const updateCampusDistanceReport = () => {
+          const budget = budgetInput.valueAsNumber;
+          const minimumBedrooms = bedroomsInput.valueAsNumber;
+          const validBudget = budgetInput.validity.valid && Number.isFinite(budget) && budget >= 0;
+          const validBedrooms = bedroomsInput.validity.valid
+            && Number.isInteger(minimumBedrooms) && minimumBedrooms >= 0;
+          budgetInput.setAttribute("aria-invalid", String(!validBudget));
+          bedroomsInput.setAttribute("aria-invalid", String(!validBedrooms));
+          if (!validBudget || !validBedrooms) {
+            document.querySelector("#q10-answer").textContent =
+              "Enter a nonnegative maximum budget and a nonnegative whole-number minimum bedroom count.";
+            document.querySelector("#q10-chart").replaceChildren();
+            document.querySelector("#q10-chart-description").textContent =
+              "The histogram is unavailable until both numeric settings are valid.";
+            return;
+          }
+          renderCampusDistanceHistogram(rows, campusSelect.value, budget, minimumBedrooms);
+        };
+        campusSelect.addEventListener("change", updateCampusDistanceReport);
+        budgetInput.addEventListener("input", updateCampusDistanceReport);
+        bedroomsInput.addEventListener("input", updateCampusDistanceReport);
+        updateCampusDistanceReport();
         const campusStatistics = calculateCampusStatistics(rows);
         renderSummary(campusStatistics);
         renderTable(campusStatistics);
